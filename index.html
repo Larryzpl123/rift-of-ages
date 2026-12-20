@@ -137,7 +137,7 @@ select,input{font:inherit;color:inherit;background:var(--panel2);border:1px soli
 .card.off:hover{transform:translateY(-22px) scale(1.32)}
 .card .why{position:absolute;left:4px;right:4px;bottom:4px;font-size:9.5px;color:#ff9da0;background:rgba(20,8,10,.85);border-radius:4px;padding:1px 3px;display:none}
 .card.off:hover .why{display:block}
-.k-el{--kc:#ff8a3d}.k-draw{--kc:#5fd3c6}.k-atk{--kc:var(--red)}.k-heal{--kc:var(--green)}.k-def{--kc:var(--blue)}.k-poison{--kc:#7bc043}.k-special{--kc:#e0e0e0}.k-equip{--kc:var(--gold)}.k-dec{--kc:var(--purple)}
+.k-react{--kc:#ff6ec7}.k-el{--kc:#ff8a3d}.k-draw{--kc:#5fd3c6}.k-atk{--kc:var(--red)}.k-heal{--kc:var(--green)}.k-def{--kc:var(--blue)}.k-poison{--kc:#7bc043}.k-special{--kc:#e0e0e0}.k-equip{--kc:var(--gold)}.k-dec{--kc:var(--purple)}
 .card.big{width:150px;height:200px;cursor:default}
 .card.big:hover{transform:none}
 .card.big .cn{font-size:18px}.card.big .cx{font-size:12.5px}
@@ -336,7 +336,7 @@ const cloneTW = o => Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Array.
 const TW_ORIG = cloneTW(TW);
 const HP_ORIG = Object.fromEntries(HERO_KEYS.map(h=>[h,HEROES[h].hp]));
 const BAL = {"eaBonus": 10, "stormFaces": [4, 5, 6], "stormCost": 1, "mjolnir": 20, "medeaPoisonLayers": 2, "chaosDoubles": false, "envyGap": 50};
-const BAL_HP = {"gilgamesh": 260, "yandi": 160, "achilles": 210, "thor": 110, "boreas": 70, "medea": 140, "hapi": 150, "horus": 180, "set": 180, "anubis": 300, "osiris": 260};
+const BAL_HP = {"gilgamesh": 270, "yandi": 210, "achilles": 180, "thor": 130, "boreas": 80, "medea": 170, "hapi": 130, "horus": 170, "set": 160, "anubis": 290, "osiris": 240};
 let NUMS = 'bal';
 function setNums(v){
   NUMS=v; for(const k in TW) delete TW[k]; Object.assign(TW, cloneTW(TW_ORIG));
@@ -394,6 +394,13 @@ const CARDS = {
   torch:{name:'火把',type:'action',tags:['元素'],el:'fire',atk:true,val:3,text:'施加火元素：敌方燃烧 2 回合（每回合开始受到 10 伤害）。连携：冰冻→蒸汽；中毒→毒爆。'},
   waterskin:{name:'水袋',type:'action',tags:['元素'],el:'water',val:3,text:'你在燃烧时：熄灭你身上的火。否则对敌方施加水元素：潮湿 2 回合。连携：燃烧→熄灭；之后被雷→感电，被冰→冻结。'},
   frostvial:{name:'冰霜药剂',type:'action',tags:['元素'],el:'ice',atk:true,val:3,text:'造成 10 伤害，并施加冰元素。连携：潮湿→冻结（冰冻 1 回合）。'},
+  // ---- v0.4：反应牌（盖放 1 点，对手回合满足条件自动触发，触发再付点数）----
+  dodge:{name:'闪避',type:'reaction',tags:[],cost:1,tcost:1,trig:'attacked',val:3,text:'触发：你被攻击时。掷骰，4/5/6 则这次攻击无效。'},
+  counter:{name:'反击',type:'reaction',tags:[],cost:1,tcost:1,trig:'damaged',val:3,text:'触发：你受到攻击伤害后。对攻击者造成 15 伤害。'},
+  aid:{name:'急救',type:'reaction',tags:[],cost:1,tcost:1,trig:'damaged',val:3,text:'触发：你受到攻击伤害后血量低于一半。回复 25。'},
+  counterspell:{name:'法术反制',type:'reaction',tags:[],cost:1,tcost:2,trig:'skill',val:3,text:'触发：对手发动主动技能时。这次技能无效（次数和行动点照扣）。'},
+  veto:{name:'否决',type:'reaction',tags:[],cost:1,tcost:2,trig:'decision',val:3,text:'触发：对手使用决意牌时。这张决意牌无效。'},
+  mirror:{name:'镜盾',type:'reaction',tags:[],hand:true,cost:2,tcost:2,trig:'combo',val:3,text:'手坑：不用盖放，留在手里。触发：对手的元素连携命中你时。这次连携无效。'},
   talisman:{name:'雷符',type:'action',tags:['元素'],el:'thunder',atk:true,val:3,text:'造成 10 伤害，并施加雷元素。连携：潮湿→感电（麻痹 1 回合）；冰冻→碎裂（+30 伤害，解除冰冻）。'},
 };
 for(const k in CARDS){ if(CARDS[k].type==='equip' && CARDS[k].val==null) CARDS[k].val=4; }
@@ -446,6 +453,12 @@ const CARD_EN = {
   torch:['Torch','Apply Fire: the enemy Burns for 2 rounds (10 damage at the start of each turn). Combos: Frozen → Steam; Poisoned → Toxic Blast.'],
   waterskin:['Waterskin','If you are Burning, put yourself out. Otherwise apply Water to the enemy: Wet for 2 rounds. Combos: Burning → Douse; then Thunder → Shock, Ice → Freeze.'],
   frostvial:['Frost Vial','Deal 10 damage and apply Ice. Combo: Wet → Freeze (Frozen 1 round).'],
+  dodge:['Dodge','Trigger: when you are attacked. Roll: on 4/5/6 the attack misses.'],
+  counter:['Counterattack','Trigger: after you take attack damage. Deal 15 damage to the attacker.'],
+  aid:['First Aid','Trigger: after attack damage leaves you below half HP. Heal 25.'],
+  counterspell:['Counterspell','Trigger: when the enemy uses an active skill. The skill has no effect (its use and AP are still spent).'],
+  veto:['Veto','Trigger: when the enemy plays a Resolve card. That card has no effect.'],
+  mirror:['Mirror Shield','Hand trap: not Set; stays in your hand. Trigger: when an enemy element combo hits you. The combo has no effect.'],
   talisman:['Thunder Talisman','Deal 10 damage and apply Thunder. Combos: Wet → Shock (Paralyzed 1 round); Frozen → Shatter (+30 damage, ends Frozen).'],
 };
 const STATUS_EN = {'潮湿':'Wet','燃烧':'Burning','斗志昂扬':'Fighting Spirit','再生':'Regeneration','减速':'Slowed','受限':'Restrained','麻痹':'Paralyzed','定身':'Rooted','冰冻':'Frozen','压制':'Suppressed','封印':'Sealed','放逐':'Banished','中毒':'Poisoned'};
@@ -525,7 +538,7 @@ for(const [id,hero,name,en,cost,tags,text,textEn,ai,fx,atkFlag] of EXCL){
   CARDS[id]={name,type:'action',hero,tags,cost,text,ai,fx,excl:true,atk:!!atkFlag||tags.includes('攻击'),val:4};
   CARD_EN[id]=[en,textEn];
 }
-const AP_COST = {attack:2,thunder:4,defend:1,wall:2,herb:1,pharma:2,poison:1,recall:1,restart:0,prepare:0,iron:0,sustain:0,tenacity:0,insight:0,reshuffle:0,pack:1,scout:2,outfit:1,rally:1,torch:1,waterskin:1,frostvial:1,talisman:1};
+const AP_COST = {attack:2,thunder:4,defend:1,wall:2,herb:1,pharma:2,poison:1,recall:1,restart:0,prepare:0,iron:0,sustain:0,tenacity:0,insight:0,reshuffle:0,dodge:1,counter:1,aid:1,counterspell:1,veto:1,mirror:2,pack:1,scout:2,outfit:1,rally:1,torch:1,waterskin:1,frostvial:1,talisman:1};
 for(const id in CARDS){ const D=CARDS[id]; if(D.cost==null) D.cost = D.type==='equip' ? (D.slot==='2h'?2:1) : (AP_COST[id]??1); }
 const SKILL_COST = {treasury:1,storm:1,north:0,curse:1,flood:1,holy:1,chaos:1,feed:2,ea:3};
 
@@ -545,19 +558,19 @@ function combo(G,src,tgt,zh){
 function applyEl(G,src,tgt,el){
   if(G.over) return null; const st=tgt.st;
   if(el==='thunder'){
-    if(st['潮湿']){ delete st['潮湿']; combo(G,src,tgt,'感电'); addStatus(G,tgt,'麻痹',1); return '感电'; }
-    if(st['冰冻']){ delete st['冰冻']; combo(G,src,tgt,'碎裂'); hit(G,tgt,TW.elShatter,'damage','碎裂'); return '碎裂'; }
+    if(st['潮湿']){ if(noCombo(G,src,tgt)) return null; delete st['潮湿']; combo(G,src,tgt,'感电'); addStatus(G,tgt,'麻痹',1); return '感电'; }
+    if(st['冰冻']){ if(noCombo(G,src,tgt)) return null; delete st['冰冻']; combo(G,src,tgt,'碎裂'); hit(G,tgt,TW.elShatter,'damage','碎裂'); return '碎裂'; }
     return null; }
   if(el==='ice'){
-    if(st['潮湿']){ delete st['潮湿']; combo(G,src,tgt,'冻结'); addStatus(G,tgt,'冰冻',1); return '冻结'; }
+    if(st['潮湿']){ if(noCombo(G,src,tgt)) return null; delete st['潮湿']; combo(G,src,tgt,'冻结'); addStatus(G,tgt,'冰冻',1); return '冻结'; }
     return null; }
   if(el==='fire'){
-    if(st['冰冻']){ delete st['冰冻']; combo(G,src,tgt,'蒸汽'); hit(G,tgt,TW.elSteam,'damage','蒸汽'); if(!G.over) addStatus(G,tgt,'潮湿',TW.wetDur); return '蒸汽'; }
-    if(st['中毒']){ const n=st['中毒'].layers; delete st['中毒']; combo(G,src,tgt,'毒爆'); hit(G,tgt,10*n,'damage',`毒爆 ×${n}`); return '毒爆'; }
+    if(st['冰冻']){ if(noCombo(G,src,tgt)) return null; delete st['冰冻']; combo(G,src,tgt,'蒸汽'); hit(G,tgt,TW.elSteam,'damage','蒸汽'); if(!G.over) addStatus(G,tgt,'潮湿',TW.wetDur); return '蒸汽'; }
+    if(st['中毒']){ if(noCombo(G,src,tgt)) return null; const n=st['中毒'].layers; delete st['中毒']; combo(G,src,tgt,'毒爆'); hit(G,tgt,10*n,'damage',`毒爆 ×${n}`); return '毒爆'; }
     if(st['潮湿']){ delete st['潮湿']; log(G,l=>l==='en'?`${pn(tgt,l)} is Wet: the fire fizzles`:`${tgt.name} 身上潮湿，火被浇灭了`,'dim'); return null; }
     addStatus(G,tgt,'燃烧',TW.burnDur); return null; }
   if(el==='water'){
-    let r=null; if(st['燃烧']){ delete st['燃烧']; combo(G,src,tgt,'熄灭'); r='熄灭'; }
+    let r=null; if(st['燃烧']){ if(noCombo(G,src,tgt)) return null; delete st['燃烧']; combo(G,src,tgt,'熄灭'); r='熄灭'; }
     addStatus(G,tgt,'潮湿',TW.wetDur); return r; }
   return null;
 }
@@ -570,7 +583,7 @@ function applyEl(G,src,tgt,el){
   sk('boreas','north').text+='（冰元素：敌方潮湿时直接冻结，不用掷骰）'; sk('boreas','north').en.text+=' (Ice element: if the enemy is Wet, they are Frozen without a roll.)';
   sk('hapi','flood').text+='（水元素：攻击后敌方潮湿）'; sk('hapi','flood').en.text+=' (Water element: the enemy becomes Wet after the attack.)';
 }
-const LIMIT2 = ['torch','waterskin','frostvial','talisman','scout','outfit','rally'];
+const LIMIT2 = ['torch','waterskin','frostvial','talisman','scout','outfit','rally','dodge','counter','aid','counterspell','veto','mirror'];
 const searchPool = (p,id) => id==='outfit' ? p.deck.filter(c=>CARDS[c.id].type==='equip') : id==='rally' ? p.deck.filter(c=>CARDS[c.id].excl&&CARDS[c.id].hero===p.hero) : p.deck.slice();
 function aiCardScore(G,p,c){
   const D=CARDS[c.id]; let v=D.val||3;
@@ -580,6 +593,57 @@ function aiCardScore(G,p,c){
   if(D.excl) v+=1;
   return v+RAND()*0.1;
 }
+// ---------- v0.4 反应牌 ----------
+const SET_MAX = 2;
+const RX = {
+  dodge:{fx:(G,me,x)=>{ const d=d6(), ok=d>=4; ev(G,{t:'dice',vals:[d],label:tr('闪避（4/5/6）','Dodge (4/5/6)'),ok}); if(ok) x.negate=true; else log(G,l=>l==='en'?`Roll ${d}: dodge failed`:`判定 ${d}，没闪开`,'dim'); }},
+  counter:{cond:(G,me,x)=>x.amt>0, fx:(G,me,x)=>hit(G,x.src,15,'damage','反击')},
+  aid:{cond:(G,me,x)=>me.hp>0&&me.hp<me.maxHp/2, fx:(G,me,x)=>heal(G,me,25,'急救','First Aid')},
+  counterspell:{fx:(G,me,x)=>{ x.negate=true; }},
+  veto:{fx:(G,me,x)=>{ x.negate=true; }},
+  mirror:{fx:(G,me,x)=>{ x.negate=true; }},
+};
+// 英雄专属牌里改成反应牌的（每个英雄 1 张，id 不变）
+const RX_EXCL = [
+ ['g_uruk','乌鲁克城墙','Walls of Uruk','attacked',1,'这次攻击 -25。','This attack -25.',{fx:(G,me,x)=>{ x.reduce=25; }, cond:(G,me,x)=>!x.o.unreducible}],
+ ['y_antidote','以毒攻毒','Fight Poison with Poison','poisoned',1,'把你身上的中毒全部转给对手。','Move all your Poison onto the enemy.',{fx:(G,me,x)=>{ const s=me.st['中毒']; if(!s) return; delete me.st['中毒']; addStatus(G,opp(G,me),'中毒',s.dur,s.layers,6); }}],
+ ['a_shield','神盾','Shield of Achilles','attacked',1,'这次攻击 -20。','This attack -20.',{fx:(G,me,x)=>{ x.reduce=20; }, cond:(G,me,x)=>!x.o.unreducible}],
+ ['t_belt','力量腰带','Belt of Strength','damaged',1,'复仇 +2。','Vengeance +2.',{cond:(G,me,x)=>x.amt>0, fx:(G,me,x)=>addRev(G,me,2)}],
+ ['b_armor','霜甲','Frost Armor','attacked',1,'这次攻击 -15，并对攻击者施加冰元素。','This attack -15, and apply Ice to the attacker.',{fx:(G,me,x)=>{ x.reduce=15; applyEl(G,me,x.src,'ice'); }, cond:(G,me,x)=>!x.o.unreducible}],
+ ['m_double','毒杯','Poisoned Cup','enemyHeal',1,'对手中毒 1 层（美狄亚判定加成照算）。','The enemy gains 1 Poison layer (Medea\'s bonus layers apply).',{fx:(G,me,x)=>addStatus(G,x.healer,'中毒',3,me.hero==='medea'?TW.medeaPoisonLayers:1,6)}],
+ ['h_bank','河堤','Levee','attacked',1,'这次攻击 -15，攻击者潮湿。','This attack -15; the attacker becomes Wet.',{fx:(G,me,x)=>{ x.reduce=15; applyEl(G,me,x.src,'water'); }, cond:(G,me,x)=>!x.o.unreducible}],
+ ['ho_ward','乌加特之护','Wedjat Ward','attacked',1,'这次攻击 -20。','This attack -20.',{fx:(G,me,x)=>{ x.reduce=20; }, cond:(G,me,x)=>!x.o.unreducible}],
+ ['s_red','红土','Red Land','decision',1,'对手扣除 15 血量。','The enemy loses 15 HP.',{fx:(G,me,x)=>hit(G,x.src,15,'loss','红土')}],
+ ['n_guard','守门','Gatekeeper','draw',1,'对手随机弃 1 张手牌。','The enemy discards 1 card at random.',{cond:(G,me,x)=>x.src.hand.length>0, fx:(G,me,x)=>{ const q=x.src; const c=q.hand.splice(Math.floor(RAND()*q.hand.length),1)[0]; q.discard.push(c); log(G,l=>l==='en'?`${pn(q,l)} discards [${cn(c.id,l)}]`:`${q.name} 弃掉【${CARDS[c.id].name}】`,'skill'); }}],
+ ['os_wrap','裹尸布','Mummy Wraps','lethal',2,'不会倒下，血量变为 20。','You are not defeated; your HP becomes 20.',{fx:(G,me,x)=>{ x.save=20; }}],
+];
+const TRIG_ZH = {attacked:'你被攻击时',damaged:'你受到攻击伤害后',skill:'对手发动主动技能时',decision:'对手使用决意牌时',combo:'对手的元素连携命中你时',poisoned:'你中毒时',enemyHeal:'对手回复血量时',draw:'对手用牌抽牌或检索后',lethal:'你将要倒下时'};
+const TRIG_EN = {attacked:'when you are attacked',damaged:'after you take attack damage',skill:'when the enemy uses an active skill',decision:'when the enemy plays a Resolve card',combo:'when an enemy element combo hits you',poisoned:'when you become Poisoned',enemyHeal:'when the enemy heals',draw:'after the enemy draws or searches with a card',lethal:'when you would be defeated'};
+for(const [id,name,en,trig,tcost,txt,txtEn,r] of RX_EXCL){
+  const old=CARDS[id];
+  CARDS[id]={name,type:'reaction',hero:old.hero,tags:[],cost:1,tcost,trig,excl:true,val:4,text:`触发：${TRIG_ZH[trig]}。${txt}`,en,textEn:`Trigger: ${TRIG_EN[trig]}. ${txtEn}`};
+  NAME_EN[name]=en; RX[id]=r;
+}
+NAME_EN['反击']='Counterattack'; NAME_EN['急救']='First Aid'; NAME_EN['红土']='Red Land';
+const DRAWISH = new Set(['restart','prepare','insight','reshuffle','pack','scout','outfit','rally','g_pride','y_whip','b_wings','m_brew','h_offering','ho_crown','n_guide','os_tree','t_goats']);
+// 对手回合里，owner 的盖牌（或手坑）满足条件且行动点够就自动触发；每个事件最多触发 1 张
+function react(G,owner,trig,x={}){
+  if(G.over||G._react||G.cur===owner.i||!owner.set) return null;
+  if(blocked(owner,'action')) return null;
+  const pool=[...owner.set.map(c=>[owner.set,c]),...owner.hand.filter(c=>CARDS[c.id].hand).map(c=>[owner.hand,c])];
+  for(const [arr,c] of pool){
+    const D=CARDS[c.id], r=RX[c.id]; if(!r||D.trig!==trig) continue;
+    if(D.excl&&D.hero!==owner.hero) continue;
+    if((owner.ap||0)<D.tcost) continue;
+    if(r.cond&&!r.cond(G,owner,x)) continue;
+    arr.splice(arr.indexOf(c),1); owner.discard.push(c); owner.ap-=D.tcost;
+    log(G,l=>l==='en'?`${pn(owner,l)}'s reaction [${cn(c.id,l)}] triggers (${D.tcost} AP)`:`${owner.name} 的反应牌【${D.name}】触发（${D.tcost} 点）`,'skill'); ev(G,{t:'react',pi:owner.i,id:c.id});
+    x.fired=c.id; G._react=true; try{ r.fx(G,owner,x); } finally{ G._react=false; }
+    return x;
+  }
+  return null;
+}
+function noCombo(G,src,tgt){ const r=react(G,tgt,'combo',{src}); if(r&&r.negate){ log(G,l=>l==='en'?'The combo is blocked':'连携被挡住了','good'); return true; } return false; }
 const bestOf = (G,p,cs,n) => cs.slice().sort((a,b)=>aiCardScore(G,p,b)-aiCardScore(G,p,a)).slice(0,n);
 
 const HERO_EQUIP = {
@@ -615,7 +679,7 @@ function deckProblems(h,c){
 }
 let DECK_SET='opt';           // 'opt' = 预设卡组, 'base' = 基础卡组
 // 预设卡组，key = 血量倍数|攻击牌上限|雷霆一击上限
-const OPT_DECKS_DATA = {"1|inf|1":{"gilgamesh":{"thunder":14,"pharma":10,"g_volley":1,"defend":3,"recall":1,"herb":7,"insight":2,"skycutter":2,"rally":1,"prepare":1,"sustain":1,"iron":1,"g_pride":1,"g_bond":2,"attack":2,"outfit":1},"yandi":{"thunder":6,"herb":8,"pack":1,"arrow":2,"attack":10,"outfit":1,"pharma":3,"prepare":2,"y_flame":2,"y_grain":2,"y_whip":2,"scout":1,"iron":1,"rally":1,"defend":2,"y_hundred":2,"restart":1,"talisman":1,"recall":1,"poison":1},"achilles":{"thunder":7,"defend":10,"herb":6,"pharma":4,"a_spear":1,"attack":8,"frostvial":2,"prepare":1,"a_wrath":1,"a_shield":1,"a_charge":2,"rally":2,"a_patroclus":2,"reshuffle":1,"iron":1,"robe":1},"thor":{"thunder":2,"wall":6,"mjolnir":2,"attack":8,"defend":1,"pharma":5,"prepare":1,"t_throw":2,"herb":3,"sustain":1,"t_goats":2,"insight":2,"scout":2,"reshuffle":1,"waterskin":2,"was":1,"talisman":2,"rally":1,"tenacity":1,"iron":1,"t_thunder":1,"frostvial":2,"pack":1},"boreas":{"thunder":7,"herb":1,"pharma":10,"waterskin":2,"wall":1,"b_prison":2,"b_armor":2,"rally":1,"attack":5,"reshuffle":2,"b_gust":2,"b_wings":1,"pack":1,"prepare":2,"insight":2,"frostvial":1,"b_shard":2,"iron":1,"outfit":2,"scout":1,"sustain":1,"tenacity":1},"medea":{"poison":3,"herb":4,"pharma":14,"pack":3,"m_youth":2,"insight":2,"talisman":1,"wall":7,"m_double":2,"thunder":2,"defend":1,"tenacity":1,"m_knife":2,"scout":1,"frostvial":1,"m_brew":1,"torch":1,"attack":1,"prepare":1},"hapi":{"defend":5,"herb":3,"pharma":11,"attack":7,"outfit":1,"papyrus":1,"talisman":2,"insight":2,"scout":2,"prepare":2,"h_surge":2,"reshuffle":1,"frostvial":1,"h_bank":2,"tenacity":1,"h_nile":1,"sustain":2,"h_silt":2,"torch":1,"iron":1},"horus":{"tenacity":1,"thunder":5,"herb":5,"pharma":2,"attack":9,"eye":2,"ho_oath":2,"torch":2,"insight":1,"ho_ward":2,"waterskin":2,"wall":3,"talisman":2,"restart":1,"ho_sun":2,"outfit":1,"frostvial":1,"prepare":1,"was":1,"iron":2,"scout":1,"poison":1,"pack":1},"set":{"thunder":8,"pharma":7,"staff":2,"s_dismember":2,"wall":4,"defend":1,"sustain":2,"scout":2,"insight":2,"attack":3,"prepare":2,"s_blade":2,"talisman":2,"torch":2,"restart":1,"s_usurp":1,"rally":2,"pack":2,"recall":1,"s_storm":1,"s_red":1},"anubis":{"thunder":6,"defend":5,"pharma":3,"n_gate":2,"torch":1,"attack":12,"rally":1,"scout":2,"prepare":2,"insight":2,"frostvial":1,"n_guide":2,"herb":1,"iron":2,"talisman":2,"waterskin":1,"pack":1,"poison":1,"restart":1,"was":1,"n_guard":1},"osiris":{"thunder":10,"herb":1,"attack":15,"insight":2,"pack":3,"os_rise":2,"frostvial":2,"os_wrap":1,"was":2,"restart":1,"torch":1,"sustain":2,"talisman":1,"outfit":1,"rally":1,"iron":2,"os_judge":1,"reshuffle":1,"scout":1}}};
+const OPT_DECKS_DATA = {"1|inf|1":{"gilgamesh":{"thunder":8,"pharma":5,"insight":2,"skycutter":1,"attack":4,"g_volley":1,"herb":3,"frostvial":2,"recall":1,"poison":1,"iron":1,"sustain":1,"veto":2,"waterskin":1,"reshuffle":2,"counterspell":1,"pack":1,"wall":1,"tenacity":1,"prepare":2,"counter":2,"defend":1,"torch":1,"g_pride":1,"aid":1,"g_uruk":1,"ea":2},"yandi":{"thunder":7,"herb":8,"arrow":1,"attack":5,"y_flame":2,"outfit":1,"y_hundred":1,"defend":5,"iron":1,"y_whip":2,"aid":1,"waterskin":2,"reshuffle":2,"veto":1,"y_grain":2,"dodge":1,"insight":2,"poison":1,"torch":2,"pharma":1,"was":1,"pack":1},"achilles":{"thunder":12,"attack":6,"robe":2,"a_charge":2,"a_spear":2,"insight":2,"pharma":2,"torch":2,"outfit":2,"prepare":2,"sustain":2,"iron":1,"rally":2,"waterskin":2,"scout":1,"a_wrath":1,"mirror":2,"veto":1,"counterspell":2,"counter":1,"pack":1},"thor":{"thunder":5,"wall":8,"mjolnir":2,"attack":2,"t_ragnarok":2,"insight":2,"rally":1,"t_goats":2,"pharma":2,"dodge":2,"t_throw":2,"counter":1,"torch":1,"restart":2,"sustain":2,"t_thunder":1,"t_belt":2,"reshuffle":1,"herb":2,"waterskin":1,"talisman":2,"outfit":1,"veto":1,"tenacity":1,"aid":1,"was":1},"boreas":{"thunder":20,"pharma":6,"pack":3,"reshuffle":2,"herb":1,"scout":2,"counterspell":1,"b_shard":1,"rally":1,"outfit":1,"b_prison":2,"was":2,"sustain":1,"iron":1,"wall":2,"waterskin":1,"b_gust":2,"poison":1},"medea":{"poison":5,"herb":9,"pharma":8,"was":1,"outfit":2,"prepare":1,"thunder":1,"torch":1,"m_youth":1,"tenacity":2,"attack":1,"sustain":1,"iron":2,"counterspell":1,"defend":2,"aid":1,"m_knife":2,"rally":2,"veto":1,"m_double":1,"reshuffle":1,"m_elixir":1,"scout":1,"talisman":1,"mirror":1},"hapi":{"defend":4,"pharma":19,"frostvial":1,"sustain":2,"aid":2,"talisman":2,"torch":1,"prepare":1,"thunder":3,"herb":3,"outfit":2,"pack":2,"papyrus":1,"counterspell":1,"mirror":1,"tenacity":2,"iron":1,"restart":1,"wall":1},"horus":{"herb":6,"pharma":3,"attack":14,"eye":2,"pack":2,"restart":1,"waterskin":2,"wall":1,"insight":2,"outfit":2,"torch":1,"rally":1,"veto":1,"ho_sun":2,"ho_oath":2,"poison":1,"frostvial":1,"ho_dive":1,"prepare":1,"counterspell":1,"dodge":1,"mirror":1,"thunder":1},"set":{"thunder":7,"pharma":9,"attack":7,"herb":2,"torch":2,"insight":1,"aid":1,"s_blade":2,"staff":2,"prepare":2,"scout":2,"wall":1,"restart":1,"counterspell":1,"s_storm":1,"iron":1,"recall":1,"pack":3,"outfit":1,"defend":1,"poison":1,"frostvial":1},"anubis":{"thunder":8,"defend":3,"attack":11,"n_gate":1,"wall":1,"talisman":2,"pack":3,"n_guide":2,"n_embalm":2,"iron":2,"prepare":2,"n_guard":1,"tenacity":1,"n_weigh":1,"waterskin":1,"rally":1,"counter":1,"scout":2,"sustain":2,"restart":1,"aid":1,"was":1},"osiris":{"thunder":15,"attack":11,"os_judge":2,"torch":2,"reshuffle":2,"talisman":2,"aid":1,"was":2,"insight":1,"counterspell":2,"herb":1,"poison":1,"pack":1,"sustain":1,"os_rise":2,"dodge":1,"wall":1,"tenacity":1,"frostvial":1}}};
 const OPT_DECKS={};
 function rulesKey(){ const f=v=>v===Infinity?'inf':String(v); return `${HP_MUL}|${f(RULES.atkPerTurn)}|${f(RULES.thunderPerTurn)}`; }
 function hasOptDecks(){ return NUMS==='bal' && !!OPT_DECKS_DATA[rulesKey()]; }
@@ -636,7 +700,7 @@ function newGame(heroA, heroB, aiA, aiB, opt={}){
     const hp=Math.round((TW.hp[h]||H.hp)*G.hpMul);
     G.p.push({i,hero:h,name:names[i],nameEn:namesEn[i],ai:[aiA,aiB][i],hp,maxHp:hp,
       deck:shuffle(buildDeck(h,opt.comps&&opt.comps[i]).map(id=>({uid:UID++,id}))),hand:[],discard:[],exile:[],gear:null,weapons:[],
-      st:{},revenge:0,envy:0,def:0,wall:false,herbBoost:0,tenacity:0,skipDraw:false,uses:{},once:{},
+      st:{},set:[],revenge:0,envy:0,def:0,wall:false,herbBoost:0,tenacity:0,skipDraw:false,uses:{},once:{},
       decisionUsed:false,noAttack:false,noDecision:false,turns:0,_ai:{}});
   });
   let a,b; do{ a=d6(); b=d6(); }while(a===b);
@@ -671,6 +735,7 @@ function addStatus(G,p,name,dur,layers=1,cap=1){
   else p.st[name]={layers:Math.min(cap,layers),dur:d};
   ev(G,{t:'status',pi:p.i,name});
   log(G,l=>l==='en'?`${pn(p,l)} gains [${nm(name,l)}]${cap>1?` ×${p.st[name].layers}`:''} (${dur} round${dur>1?'s':''})`:`${p.name} 获得【${name}】${cap>1?` ×${p.st[name].layers}`:''}（剩 ${dur} 回合）`,'status');
+  if(name==='中毒') react(G,p,'poisoned',{});
 }
 function cleanse(G,p){
   const ns=Object.keys(p.st).filter(isNeg); ns.forEach(n=>delete p.st[n]);
@@ -688,12 +753,15 @@ function applyHp(G,p,amt,label){
     ev(G,{t:'dmg',pi:p.i,amt,hp:p.hp,saved:true});
     log(G,l=>l==='en'?`${pn(p,l)}'s [Fortitude] triggers: stays at 10 HP; top ${top.length} discard card(s) go to the bottom of the deck`:`${p.name} 的【坚毅】触发：保留 10 血，弃牌堆顶 ${top.length} 张放到牌库底`,'good'); return;
   }
+  if(amt>0&&p.hp-amt<=0){ const r=react(G,p,'lethal',{}); if(r&&r.save){ p.hp=Math.min(p.maxHp,r.save); ev(G,{t:'dmg',pi:p.i,amt,hp:p.hp,saved:true});
+    log(G,l=>l==='en'?`${pn(p,l)} hangs on at ${p.hp} HP`:`${p.name} 撑住了，血量 ${p.hp}`,'good'); return; } }
   p.hp=Math.max(0,p.hp-amt); ev(G,{t:'dmg',pi:p.i,amt,hp:p.hp});
   if(p.hp<=0) die(G,p,label);
 }
-function heal(G,p,amt,label,labelEn){
+function heal(G,p,amt,label,labelEn){ G._healed=null; heal0(G,p,amt,label,labelEn); if(G._healed&&!G.over){ const h=G._healed; G._healed=null; react(G,opp(G,h),'enemyHeal',{healer:h}); } }
+function heal0(G,p,amt,label,labelEn){
   if(G.over) return;
-  const real=Math.max(0,Math.min(amt,p.maxHp-p.hp)); p.hp+=real;
+  const real=Math.max(0,Math.min(amt,p.maxHp-p.hp)); p.hp+=real; if(real>0&&!G._react) G._healed=p;
   ev(G,{t:'heal',pi:p.i,amt:real,hp:p.hp});
   log(G,l=>l==='en'?`${pn(p,l)} [${labelEn||nm(label,l)}] heals ${real}${real<amt?` (full HP, ${amt-real} wasted)`:''}`:`${p.name}【${label}】回复 ${real}${real<amt?`（满血，浪费 ${amt-real}）`:''}`,'heal');
 }
@@ -708,6 +776,10 @@ function hit(G,t,amt,kind,label,unred=false){
 }
 function attack(G,src,tgt,o){
   if(G.over) return;
+  const rc=react(G,tgt,'attacked',{src,o});
+  if(G.over) return;
+  if(rc&&rc.negate){ if(o.card||TW.skillRevenge) src.revenge=0; ev(G,{t:'attack',from:src.i,to:tgt.i,crit:false});
+    log(G,l=>l==='en'?`${pn(tgt,l)} dodges [${nm(o.label,l)}]!`:`${tgt.name} 闪开了【${o.label}】！`,'good'); return; }
   let amt=o.base; const parts=[`${o.base}`], partsEn=[`${o.base}`]; const pp=(z,e)=>{parts.push(z);partsEn.push(e);};
   if(o.card){
     const b=(id,v,lab)=>{ const n=countEq(src,id); if(n){ amt+=v*n; pp(`+${v*n} ${lab}`,`+${v*n} ${CARDS[id].en}`); } };
@@ -728,6 +800,7 @@ function attack(G,src,tgt,o){
   if(unred) pp('〔无法减免〕','〔cannot be reduced〕');
   else if(o.card && has(src,'was') && amt>=TW.wasMin){ unred=true; pp(`〔沃斯权杖：≥${TW.wasMin} 无法减免〕`,`〔Was Scepter: ≥${TW.wasMin} cannot be reduced〕`); }
   if(!unred){
+    if(rc&&rc.reduce){ amt-=rc.reduce; pp(`-${rc.reduce} ${CARDS[rc.fired].name}`,`-${rc.reduce} ${CARDS[rc.fired].en}`); }
     if(tgt.def){ amt-=tgt.def; pp(`-${tgt.def} 防御`,`-${tgt.def} Guard`); tgt.def=0; }
     if(tgt.wall){ amt-=10; pp('-10 铜墙铁壁','-10 Iron Wall'); }
     if(tgt.hero==='achilles'&&passiveOn(tgt)){ amt-=TW.styx; pp(`-${TW.styx} 冥河的庇佑`,`-${TW.styx} Blessing of the Styx`); }
@@ -739,6 +812,7 @@ function attack(G,src,tgt,o){
   ev(G,{t:'attack',from:src.i,to:tgt.i,crit});
   if(tgt.hero==='horus'&&passiveOn(tgt)&&tgt.revenge<TW.horusRevCap){ tgt.revenge=Math.min(TW.horusRevCap,tgt.revenge+TW.horusRevPerHit); log(G,l=>l==='en'?`${pn(tgt,l)} [Sky and Vengeance] Vengeance → ${tgt.revenge}`:`${tgt.name}【天空与复仇】复仇 → ${tgt.revenge} 层`,'buff'); }
   applyHp(G,tgt,amt,o.label);
+  if(!G.over&&amt>0) react(G,tgt,'damaged',{src,amt});
   if(o.card && has(src,'staff') && src.envy>0){ src.envy--; log(G,l=>l==='en'?`${pn(src,l)} [Twisted Staff] Vengeance -1 (${src.envy} left)`:`${src.name}【扭曲之杖】复仇 -1（剩 ${src.envy}）`,'buff'); }
 }
 function drawCards(G,p,n){
@@ -808,6 +882,11 @@ function cardCheck(G,p,c){
     if(c.id==='pack'&&p.hand.length<2) return no(tr('需要另外 1 张手牌','Needs 1 other card in hand'));
     if((c.id==='scout'||c.id==='outfit'||c.id==='rally')&&!searchPool(p,c.id).length) return no(tr('牌库里没有可选的牌','Nothing to choose in your deck'));
     if(c.id==='recall'){ if(p.hand.length<3) return no(tr('需要另外 2 张手牌','Needs 2 other cards in hand')); if(!recallTargets(p).length) return no(tr('牌库和弃牌堆里没有专属武器','No signature weapon in deck or discard')); }
+  } else if(D.type==='reaction'){
+    if(D.hand) return no(tr('手坑：留在手里，满足条件自动触发','Hand trap: keep it in hand; it triggers by itself'));
+    const b=blocked(p,'action'); if(b) return no(tr(`【${b}】中，不能盖牌`,`${nm(b,'en')}: cannot Set cards`));
+    if(D.excl&&D.hero!==p.hero) return no(tr(`${HEROES[D.hero].name} 专属`,`${HEROES[D.hero].en.name} only`));
+    if(p.set.length>=SET_MAX) return no(tr(`最多盖 ${SET_MAX} 张`,`At most ${SET_MAX} Set cards`));
   } else if(D.type==='equip'){
     const b=blocked(p,'equip'); if(b) return no(tr(`【${b}】中，不能用装备牌`,`${nm(b,'en')}: cannot play gear`));
     if(D.hero&&D.hero!==p.hero) return no(tr(`${HEROES[D.hero].name} 专属`,`${HEROES[D.hero].en.name} only`));
@@ -835,7 +914,8 @@ function equip(G,p,c){
   ev(G,{t:'equip',pi:p.i});
   if(c.id==='scale') addStatus(G,p,'受限',2);
 }
-function playCard(G,p,uid,prm={}){
+function playCard(G,p,uid,prm={}){ const c=p.hand.find(x=>x.uid===uid); const id=c&&c.id; const ok=playCard0(G,p,uid,prm); if(ok&&!G.over&&DRAWISH.has(id)) react(G,opp(G,p),'draw',{src:p}); return ok; }
+function playCard0(G,p,uid,prm={}){
   const c=p.hand.find(x=>x.uid===uid); if(!c) return false;
   if(!cardCheck(G,p,c).ok) return false;
   if(c.id==='recall'){
@@ -845,8 +925,9 @@ function playCard(G,p,uid,prm={}){
   p.hand.splice(p.hand.indexOf(c),1);
   const D=CARDS[c.id], o=opp(G,p);
   p.ap-=D.cost;
-  log(G,l=>l==='en'?`${pn(p,l)} plays [${cn(c.id,l)}]`:`${p.name} 使用【${D.name}】`,'play'); ev(G,{t:'play',pi:p.i,id:c.id});
-  if(D.type==='decision') p.decisionUsed=true;
+  if(D.type!=='reaction'){ log(G,l=>l==='en'?`${pn(p,l)} plays [${cn(c.id,l)}]`:`${p.name} 使用【${D.name}】`,'play'); ev(G,{t:'play',pi:p.i,id:c.id}); } else ev(G,{t:'setcard',pi:p.i});
+  if(D.type==='reaction'){ p.set.push(c); log(G,l=>l==='en'?`${pn(p,l)} sets a card face down`:`${p.name} 盖放了 1 张牌`,'dim'); return true; }
+  if(D.type==='decision'){ p.decisionUsed=true; const r=react(G,o,'decision',{src:p,id:c.id}); if(G.over||(r&&r.negate)){ p.discard.push(c); if(r&&r.negate) log(G,l=>l==='en'?`[${cn(c.id,l)}] is vetoed`:`【${D.name}】被否决了`,'good'); return true; } }
   if(D.tags.includes('攻击')) p.atkPlayed=(p.atkPlayed||0)+1;
   if(c.id==='thunder') p.thunderPlayed=(p.thunderPlayed||0)+1;
   if(D.type==='equip'){ equip(G,p,c); return true; }
@@ -933,6 +1014,7 @@ function useSkill(G,p,id,prm={}){
   p.uses[id]=(p.uses[id]||0)+1; if(S.once) p.once[id]=true; p.ap-=(SKILL_COST[id]||0);
   const o=opp(G,p);
   log(G,l=>l==='en'?`${pn(p,l)} uses [${nm(S.name,l)}]`:`${p.name} 发动【${S.name}】`,'skill'); ev(G,{t:'skill',pi:p.i,name:S.name});
+  { const r=react(G,o,'skill',{src:p,id}); if(G.over) return true; if(r&&r.negate){ if(id==='storm') prm.cards.forEach(u=>moveFromHand(p,u,p.exile)); log(G,l=>l==='en'?`[${nm(S.name,l)}] is countered`:`【${S.name}】被反制了`,'good'); return true; } }
   switch(id){
     case 'treasury': { const top=p.discard.splice(-TW.treasuryN); const atk=top.filter(isAtk); p.discard.push(...top.filter(c=>!isAtk(c))); p.deck.push(...atk); shuffle(p.deck);
       ev(G,{t:'reveal',pi:p.i,ids:top.map(c=>c.id),label:tr(`王之宝库：弃牌堆顶 ${TW.treasuryN} 张`,`Royal Treasury: top ${TW.treasuryN} of discard`)});
@@ -1058,6 +1140,8 @@ function aiAct(G,p){
     cands.sort((x,y)=>y.d/Math.max(1,y.cost)-x.d/Math.max(1,x.cost));
     if(cands.length) return cands[0].a;
   }
+  { const rx=playable.filter(c=>CARDS[c.id].type==='reaction').sort((a,b)=>CARDS[a.id].tcost-CARDS[b.id].tcost)[0];
+    if(rx && p.ap>=1+CARDS[rx.id].tcost && !(rx.id==='counterspell'&&!skillDefs(o).length) && !(rx.id==='veto'&&!o.hand.length)) return play(rx); }
   // 6 剩余行动点：抽牌 / 回收 / 小技能 / 防御（行动点最多存 6，每回合回 4，所以超过 2 的部分不用就浪费）
   if(sk('curse') && (A.curse||0)<2 && (!o.st['中毒']||o.st['中毒'].layers<6) && !p.hand.some(c=>c.id==='poison')){
     const j=p.hand.find(c=>['defend','wall','herb','sustain'].includes(c.id));
@@ -1143,6 +1227,7 @@ function cardKind(id){
   const D=CARDS[id];
   if(D.type==='equip') return 'k-equip';
   if(D.type==='decision') return 'k-dec';
+  if(D.type==='reaction') return 'k-react';
   if(D.special) return 'k-special';
   if(D.tags.includes('攻击')) return 'k-atk';
   if(D.tags.includes('回复')) return 'k-heal';
@@ -1155,6 +1240,7 @@ function cardTypeLine(id){
   const D=CARDS[id];
   if(D.type==='equip') return `${tr('装备','Gear')} · ${slotName(D.slot,LANG)}${D.hero?' · '+hName(D.hero):tr(' · 通用',' · any hero')}`;
   if(D.type==='decision') return tr('决意','Resolve');
+  if(D.type==='reaction') return tr('反应','Reaction')+(D.excl?' · '+hName(D.hero):'')+(D.hand?tr(' · 手坑',' · hand trap'):tr(` · 盖 ${D.cost} 点`,` · Set ${D.cost} AP`))+tr(` · 触发 ${D.tcost} 点`,` · trigger ${D.tcost} AP`);
   return tr('行动','Action')+(D.excl?' · '+hName(D.hero):'')+(D.tags.filter(t=>!(D.el&&t==='元素')).length?' · '+D.tags.filter(t=>!(D.el&&t==='元素')).map(tagN).join('·'):'')+(D.el?' · '+tr(EL_ZH[D.el]+'元素',EL_EN[D.el]+' element'):'');
 }
 function cardHTML(c,cls='',why=''){
@@ -1261,6 +1347,8 @@ function zoneHTML(p,isBottom){
         <span class="pile" data-pile="discard" data-pi="${p.i}" title="${esc(tr('点击查看弃牌堆','Click to view discard pile'))}">${tr('弃牌','Discard')} <b>${p.discard.length}</b></span>
         <span class="pile" data-pile="exile" data-pi="${p.i}" title="${esc(tr('点击查看放逐区','Click to view banished cards'))}">${tr('放逐','Banished')} <b>${p.exile.length}</b></span>
         <span class="pile">${tr('手牌','Hand')} <b>${p.hand.length}</b></span>
+        <span class="pile" title="${esc(tr('盖放的反应牌：对手回合满足条件、行动点够时自动触发','Set reaction cards: they trigger by themselves on the enemy turn when their condition is met and you have the AP'))}">${tr('盖牌','Set')} <b>${(p.set||[]).length}</b></span>
+        ${showFace&&(p.set||[]).length?(p.set.map(c=>`<span class="badge info" title="${esc(cName(c.id)+'\n'+cText(c.id))}">${esc(cName(c.id))}</span>`).join('')):''}
       </div>
       ${handPart}
       ${MODE==='watch'&&!isBottom?`<div class="backs" style="gap:4px">${p.hand.map(c=>`<span class="badge info" title="${esc(cText(c.id))}">${esc(cName(c.id))}</span>`).join('')}</div>`:''}
@@ -1322,13 +1410,15 @@ async function flush(){
         await sleep(160); break; }
       case 'dmg': {
         setHp(e.pi,e.hp); anim(heroEl(e.pi),'shake');
-        floatAt(e.pi,e.saved?tr('坚毅！','Fortitude!'):`-${e.amt}`,e.saved?'heal':'dmg');
+        floatAt(e.pi,e.saved?tr('撑住了！','Saved!'):`-${e.amt}`,e.saved?'heal':'dmg');
         if(e.amt>=50) anim($('#board'),'bigshake');
         await sleep(380); break; }
       case 'heal': if(e.amt>0){ setHp(e.pi,e.hp); floatAt(e.pi,`+${e.amt}`,'heal'); await sleep(300); } break;
       case 'status': floatAt(e.pi,'+'+stN(e.name),'st'); await sleep(250); break;
       case 'buff': floatAt(e.pi,nm(e.text,LANG),'sk'); await sleep(200); break;
       case 'skill': floatAt(e.pi,nm(e.name,LANG),'sk'); await sleep(300); break;
+      case 'setcard': floatAt(e.pi,tr('盖牌','Set'),'sk'); await sleep(200); break;
+      case 'react': { floatAt(e.pi,tr('反应！','Reaction!'),'crit'); if(!fast){ const st=$('#stage'); st.innerHTML=cardHTML({id:e.id},'big'); await sleep(800); st.innerHTML=''; } break; }
       case 'play': {
         if(fast) break;
         if(G.p[e.pi].ai || MODE==='hot' || (MODE==='online'&&e.pi!==viewer)){ const st=$('#stage'); st.innerHTML=cardHTML({id:e.id},'big'); await sleep(650); st.innerHTML=''; }
@@ -1534,6 +1624,7 @@ $('#rulesBtn').onclick=()=>{
   <h4>装备栏</h4>1 个装备栏 + 2 把单手武器或 1 把双手武器。新装备替换旧的。带英雄名的装备只能该英雄用。
   <h4>状态</h4>控制类没写时长默认 1 回合，覆盖受害者接下来的自己回合。中毒每层 10/回合，最多 6 层，3 回合。施加在自己回合时，当前回合不算。
   <h4>元素连携（v0.4）</h4>火、水、冰、雷四种元素。带元素的牌和技能命中后，先看敌方身上的状态能不能连携：<table><tr><th>敌方状态</th><th>被击中</th><th>连携</th></tr><tr><td>潮湿</td><td>雷</td><td>感电：麻痹 1 回合</td></tr><tr><td>潮湿</td><td>冰</td><td>冻结：冰冻 1 回合</td></tr><tr><td>冰冻</td><td>雷</td><td>碎裂：+30 伤害，解除冰冻</td></tr><tr><td>冰冻</td><td>火</td><td>蒸汽：+20 伤害，解除冰冻，变潮湿</td></tr><tr><td>中毒</td><td>火</td><td>毒爆：10 × 中毒层数 伤害，解除中毒</td></tr><tr><td>燃烧</td><td>水</td><td>熄灭：解除燃烧，变潮湿</td></tr></table>没有连携时：火→燃烧 2 回合（每回合开始 10 伤害；敌方潮湿时火被浇灭，什么都不发生），水→潮湿 2 回合，冰和雷没有额外效果。英雄：索尔=雷，波瑞阿斯=冰，哈皮=水，炎帝的炎帝之火=火。
+  <h4>反应牌（v0.4）</h4>在自己回合花 1 点把反应牌<b>盖放</b>（对手看不到是什么），最多盖 2 张。到了<b>对手回合</b>，满足牌上写的条件、而且你存的行动点够付触发费时，它<b>自动触发</b>（每个事件最多触发 1 张）。所以留着行动点不花也有用：可以用来在对手回合触发反应牌，代价是下回合可用的点数变少。麻痹这类不能用行动牌的状态，也不能触发反应牌。手坑（镜盾）不用盖，留在手里自动触发。每个英雄的专属牌里有 1 张是反应牌。
   <h4>过牌和检索（v0.4）</h4>博学、重整（决意）；背包、侦察、整备、召集（行动）。元素牌、侦察、整备、召集每种最多 2 张，背包最多 4 张。`;
   const en=`<h3>Rules summary (v0.4)</h3>
   <h4>Decks and setup</h4>Your hero is kept separate; the deck is the other 50 cards, which may include your hero's signature cards (up to 2 of each). <b>Action points (AP)</b>: +4 at the start of each turn, up to 6 stored; cards and active skills cost AP (the number on the card's corner); Resolve cards cost 0. Roll for first player; the first player cannot attack or play Resolve cards on turn 1. Start with 6 cards, draw 2 at the start of each of your turns. No hand limit. Drawing from an empty deck deals damage equal to your max HP (cannot be reduced).
@@ -1544,6 +1635,7 @@ $('#rulesBtn').onclick=()=>{
   <h4>Gear slots</h4>1 gear slot + 2 one-handed weapons or 1 two-handed weapon. New gear replaces old. Gear with a hero's name can only be used by that hero.
   <h4>Statuses</h4>Control statuses without a stated duration last 1 round, covering the victim's next turn. Poison: 10 per layer per round, max 6 layers, 3 rounds. A status applied during its target's own turn does not count that turn.
   <h4>Element combos (v0.4)</h4>Four elements: Fire, Water, Ice, Thunder. When a card or skill with an element hits, check the enemy's statuses for a combo first:<table><tr><th>Enemy is</th><th>Hit by</th><th>Combo</th></tr><tr><td>Wet</td><td>Thunder</td><td>Shock: Paralyzed 1 round</td></tr><tr><td>Wet</td><td>Ice</td><td>Freeze: Frozen 1 round</td></tr><tr><td>Frozen</td><td>Thunder</td><td>Shatter: +30 damage, ends Frozen</td></tr><tr><td>Frozen</td><td>Fire</td><td>Steam: +20 damage, ends Frozen, becomes Wet</td></tr><tr><td>Poisoned</td><td>Fire</td><td>Toxic Blast: 10 × Poison layers damage, ends Poison</td></tr><tr><td>Burning</td><td>Water</td><td>Douse: ends Burning, becomes Wet</td></tr></table>With no combo: Fire → Burning for 2 rounds (10 damage at the start of each turn; on a Wet enemy the fire fizzles and nothing happens), Water → Wet for 2 rounds, Ice and Thunder do nothing extra. Heroes: Thor = Thunder, Boreas = Ice, Hapi = Water, Yan Emperor's Flame of Yan = Fire.
+  <h4>Reaction cards (v0.4)</h4>On your turn, pay 1 AP to <b>Set</b> a reaction card face down (the enemy cannot see it); up to 2 at a time. On the <b>enemy's turn</b>, when its condition is met and you have stored enough AP for its trigger cost, it <b>triggers by itself</b> (at most 1 per event). So unspent AP is useful: it can pay for reactions on the enemy's turn, at the cost of fewer AP next turn. Statuses that block action cards (such as Paralyzed) also block reactions. Hand traps (Mirror Shield) are not Set; they trigger from your hand. Each hero has 1 reaction among its signature cards.
   <h4>Draw and search (v0.4)</h4>Insight, Reshuffle (Resolve); Backpack, Scout, Outfit, Rally (action). Element cards, Scout, Outfit and Rally: up to 2 of each; Backpack: up to 4.`;
   const o=modal(`<div class="rules">${EN()?en:zh}</div><div class="acts"><button id="cl">${tr('关闭','Close')}</button></div>`);
   o.querySelector('#cl').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); };
