@@ -41,6 +41,10 @@ select,input{font:inherit;color:inherit;background:var(--panel2);border:1px soli
 .hdetail{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;font-size:13px;line-height:1.55}
 .hdetail b{color:var(--gold)}
 #startBtn{margin-top:16px;font-size:16px;padding:10px 28px}
+#onlineBox{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+#onlineBox .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#netStatus{margin-top:10px;color:var(--dim);font-size:13.5px;min-height:20px}
+#netStatus .code{font-size:28px;font-weight:900;letter-spacing:6px;color:var(--gold)}
 .deckl{columns:2;font-size:12.5px;color:#c9d0db;margin-top:6px}
 /* ---------- portraits ---------- */
 .pt{display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);flex:none}
@@ -207,10 +211,15 @@ table.sim th{background:var(--panel2)}
     <button data-m="ai" class="on"></button>
     <button data-m="hot"></button>
     <button data-m="watch"></button>
+    <button data-m="online"></button>
   </div>
   <div class="pickrow">
     <div class="pickcol"><h3 id="lab0"></h3><div class="herogrid" id="grid0"></div><div class="hdetail" id="det0"></div></div>
     <div class="pickcol"><h3 id="lab1"></h3><div class="herogrid" id="grid1"></div><div class="hdetail" id="det1"></div></div>
+  </div>
+  <div id="onlineBox" class="hidden">
+    <div class="row"><button id="hostBtn" class="primary"></button><span id="orLab"></span><input id="joinCode" maxlength="6" style="width:110px;text-transform:uppercase;letter-spacing:2px"><button id="joinBtn"></button></div>
+    <div id="netStatus"></div>
   </div>
   <button id="startBtn" class="primary"></button>
 </div>
@@ -994,7 +1003,8 @@ function applyStatic(){
   $('#rulesBtn').textContent=tr('规则','Rules'); $('#simBtn').textContent=tr('平衡测试','Balance test'); $('#menuBtn').textContent=tr('返回选人','Hero select');
   $('#setupTitle').textContent=tr('选择模式和英雄','Choose mode and heroes');
   $('#setupSub').textContent=tr('1v1。每个英雄有自己的 50 张卡组（英雄单独放）。悬停英雄或卡牌可以看完整效果。','1v1. Each hero has its own 50-card deck (the hero is kept separate). Hover a hero or card to see its full text.');
-  const mb=document.querySelectorAll('#modes button'); [tr('你 vs AI','You vs AI'),tr('双人同屏（轮流传设备）','Hot-seat (pass the device)'),tr('AI vs AI 观战','Watch AI vs AI')].forEach((t,i)=>mb[i].textContent=t);
+  const mb=document.querySelectorAll('#modes button'); [tr('你 vs AI','You vs AI'),tr('双人同屏（轮流传设备）','Hot-seat (pass the device)'),tr('AI vs AI 观战','Watch AI vs AI'),tr('联机','Online')].forEach((t,i)=>mb[i].textContent=t);
+  $('#hostBtn').textContent=tr('创建房间','Create room'); $('#orLab').textContent=tr('或输入房间码','or enter a room code'); $('#joinBtn').textContent=tr('加入','Join');
   $('#startBtn').textContent=tr('开始对战','Start');
   $('#endBtn').textContent=tr('结束回合','End turn');
   $('#logHead').textContent=tr('战斗记录（伤害算式都在这里）','Battle log (full damage math)');
@@ -1048,11 +1058,14 @@ function renderSetup(){
   });
   $('#lab0').textContent = MODE==='watch'?tr('AI 甲','AI A'):tr('你（P1）','You (P1)');
   $('#lab1').textContent = MODE==='ai'?tr('对手（AI）','Opponent (AI)'):MODE==='hot'?'P2':tr('AI 乙','AI B');
+  if(MODE==='online') $('#lab0').textContent=tr('你的英雄','Your hero');
+  document.querySelectorAll('.pickcol')[1].classList.toggle('hidden',MODE==='online');
+  $('#onlineBox').classList.toggle('hidden',MODE!=='online'); $('#startBtn').classList.toggle('hidden',MODE==='online');
 }
 $('#modes').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; MODE=b.dataset.m; document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b)); renderSetup(); };
 $('#speedSel').onchange=e=>{ SPEED=parseFloat(e.target.value); };
 $('#startBtn').onclick=()=>startGame();
-function backToMenu(){ G=null; busy=false; document.querySelectorAll('.overlay,.result').forEach(x=>x.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); $('#menuBtn').classList.add('hidden'); clearStage(); renderSetup(); }
+function backToMenu(){ netClose(); G=null; busy=false; pending=false; document.querySelectorAll('.overlay,.result').forEach(x=>x.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); $('#menuBtn').classList.add('hidden'); clearStage(); renderSetup(); }
 $('#menuBtn').onclick=()=>{ if(G&&!G.over&&!confirm(tr('对局还没结束，确定返回？','The game is not over. Leave anyway?'))) return; backToMenu(); };
 
 function startGame(){
@@ -1091,7 +1104,7 @@ function zoneHTML(p,isBottom){
   const H=HEROES[p.hero];
   const active=G.cur===p.i&&!G.over;
   const hpPct=shownHp[p.i]/p.maxHp*100;
-  const showSkillButtons = isBottom && !p.ai && active && !busy;
+  const showSkillButtons = isBottom && !p.ai && active && !busy && !pending;
   const sk=skillDefs(p).concat(H.skills.filter(s=>s.kind==='passive')).map(s=>{
     const title=skText(s);
     if(s.kind==='passive') return `<span class="passive" title="${esc(title)}">${esc(skName(s))}</span>`;
@@ -1131,13 +1144,13 @@ function render(){
   $('#zoneTop').innerHTML=zoneHTML(top,false); $('#zoneBot').innerHTML=zoneHTML(bot,true);
   $('#zoneTop').classList.toggle('active',G.cur===top.i&&!G.over); $('#zoneBot').classList.toggle('active',G.cur===bot.i&&!G.over);
   $('#centerInfo').innerHTML=`<div class="rnd">${tr(`第 ${G.round} 回合`,`Round ${G.round}`)}</div>${G.over?tr('对局结束','Game over'):esc(tr(`${dn(G.p[G.cur])} 的回合`,`${dn(G.p[G.cur])}'s turn`))}`;
-  const myTurn = !G.over && G.cur===bot.i && !bot.ai && !busy;
+  const myTurn = !G.over && G.cur===bot.i && !bot.ai && !busy && !pending;
   const showHand = MODE==='watch' || !bot.ai;
   $('#hand').innerHTML = showHand ? bot.hand.map(c=>{ const chk=cardCheck(G,bot,c); const ok=myTurn&&chk.ok; return cardHTML(c, MODE==='watch'?'':(ok?'':'off'), myTurn&&!chk.ok?chk.why:''); }).join('') : '';
   const ce=canEndTurn(G,bot);
   $('#endBtn').disabled=!(myTurn&&ce.ok);
   $('#endBtn').title=ce.ok?'':ce.why;
-  $('#turnNote').textContent = G.over?'':(myTurn?(ce.ok?'':ce.why):(bot.ai&&MODE==='watch'?tr('观战中','Watching'):tr('等待对手…','Waiting for opponent…')));
+  $('#turnNote').textContent = G.over?'':(myTurn?(ce.ok?'':ce.why):(pending?tr('等待房主确认…','Waiting for the host…'):bot.ai&&MODE==='watch'?tr('观战中','Watching'):tr('等待对手…','Waiting for opponent…')));
   const Lg=$('#log'); const atBottom=Lg.scrollTop+Lg.clientHeight>=Lg.scrollHeight-30;
   Lg.innerHTML=G.logs.map(l=>`<div class="${l.cls}">${esc(l[LANG])}</div>`).join('');
   if(atBottom) Lg.scrollTop=Lg.scrollHeight;
@@ -1190,7 +1203,7 @@ async function flush(){
       case 'skill': floatAt(e.pi,nm(e.name,LANG),'sk'); await sleep(300); break;
       case 'play': {
         if(fast) break;
-        if(G.p[e.pi].ai || MODE==='hot'){ const st=$('#stage'); st.innerHTML=cardHTML({id:e.id},'big'); await sleep(650); st.innerHTML=''; }
+        if(G.p[e.pi].ai || MODE==='hot' || (MODE==='online'&&e.pi!==viewer)){ const st=$('#stage'); st.innerHTML=cardHTML({id:e.id},'big'); await sleep(650); st.innerHTML=''; }
         break; }
       case 'reveal': {
         if(fast) break;
@@ -1199,11 +1212,78 @@ async function flush(){
       case 'turn': {
         render();
         const p=G.p[e.pi];
-        if(!fast) banner(MODE==='ai'?(p.ai?tr('对手回合','Opponent\'s turn'):tr('你的回合','Your turn')):tr(`${dn(p)} 的回合`,`${dn(p)}'s turn`), p.ai?'#ff9da0':'#9fe3b0');
+        const mine = MODE==='online' ? p.i===viewer : !p.ai;
+        if(!fast) banner((MODE==='ai'||MODE==='online')?(mine?tr('你的回合','Your turn'):tr('对手回合','Opponent\'s turn')):tr(`${dn(p)} 的回合`,`${dn(p)}'s turn`), mine?'#9fe3b0':'#ff9da0');
         await sleep(500); break; }
     }
   }
   if(G===myG){ shownHp=G.p.map(p=>p.hp); render(); }
+}
+
+// ---------- online (PeerJS / WebRTC，房主负责跑游戏逻辑) ----------
+let NET=null, ROLE=null, pending=false, netQ=Promise.resolve(), PEER=null, onlineHeroes=null;
+const myIdx = () => MODE==='online' ? (ROLE==='guest'?1:0) : 0;
+const isGuest = () => MODE==='online' && ROLE==='guest';
+const isHost = () => MODE==='online' && ROLE==='host';
+function netStatus(html){ $('#netStatus').innerHTML=html; }
+function loadPeer(){ return new Promise((res,rej)=>{ if(window.Peer) return res(); const sc=document.createElement('script'); sc.src='https://unpkg.com/peerjs@1.5.3/dist/peerjs.min.js'; sc.onload=()=>res(); sc.onerror=()=>rej(new Error('load')); document.head.appendChild(sc); }); }
+function attachNet(role,sendFn,closeFn){ ROLE=role; NET={send:sendFn,close:closeFn}; }
+function netSend(o){ if(NET) try{ NET.send(o); }catch(e){} }
+function netReceive(o){ netQ=netQ.then(()=>handleNet(o)).catch(e=>console.error(e)); }
+function netClose(){ const n=NET; NET=null; ROLE=null; if(n&&n.close) try{ n.close(); }catch(e){} if(PEER){ try{ PEER.destroy(); }catch(e){} PEER=null; } }
+function onNetLost(){ if(!NET) return; NET=null; if(G&&!G.over){ const o=modal(`<h3>${tr('对方断开了连接','The other player disconnected')}</h3><div class="acts"><button id="cl">${tr('返回选人','Hero select')}</button></div>`); o.querySelector('#cl').onclick=()=>{ o.remove(); backToMenu(); }; } else netStatus(tr('连接已断开','Disconnected')); }
+const randCode=()=>{ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<6;i++) c+=A[Math.floor(Math.random()*A.length)]; return c; };
+function netErr(e){ const t=e&&e.type; netStatus(t==='peer-unavailable'?tr('找不到这个房间，检查一下房间码。','Room not found. Check the code.'):t==='unavailable-id'?tr('房间码撞了，再点一次创建。','Room code taken; create again.'):tr('连接失败：','Connection failed: ')+esc(t||e)); }
+$('#hostBtn').onclick=async()=>{
+  netClose(); netStatus(tr('连接中…','Connecting…'));
+  try{ await loadPeer(); }catch(e){ netStatus(tr('联机组件加载失败（需要能访问 unpkg.com）','Could not load the networking library (needs unpkg.com)')); return; }
+  const code=randCode(); PEER=new Peer('riftofages-'+code);
+  PEER.on('open',()=>netStatus(`${tr('房间码','Room code')} <span class="code">${code}</span><br>${tr('把房间码发给对方，等对方加入…','Send this code to the other player and wait…')}`));
+  PEER.on('error',netErr);
+  PEER.on('connection',conn=>{ if(NET){ conn.close(); return; }
+    conn.on('open',()=>{ attachNet('host',m=>conn.send(m),()=>conn.close()); conn.on('data',netReceive); conn.on('close',onNetLost); netStatus(tr('对方已加入，开始…','Joined. Starting…')); });
+  });
+};
+$('#joinBtn').onclick=async()=>{
+  const code=$('#joinCode').value.trim().toUpperCase(); if(code.length<4){ netStatus(tr('请输入房间码','Enter a room code')); return; }
+  netClose(); netStatus(tr('连接中…','Connecting…'));
+  try{ await loadPeer(); }catch(e){ netStatus(tr('联机组件加载失败（需要能访问 unpkg.com）','Could not load the networking library (needs unpkg.com)')); return; }
+  PEER=new Peer(); PEER.on('error',netErr);
+  PEER.on('open',()=>{ const conn=PEER.connect('riftofages-'+code,{reliable:true});
+    conn.on('open',()=>{ attachNet('guest',m=>conn.send(m),()=>conn.close()); conn.on('data',netReceive); conn.on('close',onNetLost); netSend({t:'hello',hero:resolvePick(pick[0])}); netStatus(tr('已连接，等房主开始…','Connected. Waiting for the host…')); });
+  });
+};
+const resolvePick = h => h==='random'?HERO_KEYS[Math.floor(Math.random()*HERO_KEYS.length)]:h;
+function pushState(evs){ netSend({t:'state',G:{...G,events:[]},evs}); }
+function startOnline(){
+  const [h0,h1]=onlineHeroes;
+  G=newGame(h0,h1,false,false,{names:['房主 · '+HEROES[h0].name,'客人 · '+HEROES[h1].name],namesEn:['Host · '+HEROES[h0].en.name,'Guest · '+HEROES[h1].en.name]});
+  shownHp=G.p.map(p=>p.hp); viewer=0; showGameScreen();
+  pushState(G.events.slice());
+  (async()=>{ busy=true; await flush(); busy=false; afterTurnChange(true); })();
+}
+function showGameScreen(){ document.querySelectorAll('.result').forEach(x=>x.remove()); $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#menuBtn').classList.remove('hidden'); $('#log').innerHTML=''; render(); }
+async function handleNet(o){
+  if(!o||typeof o!=='object') return;
+  if(o.t==='hello' && ROLE==='host'){ onlineHeroes=[resolvePick(pick[0]), HERO_KEYS.includes(o.hero)?o.hero:'gilgamesh']; startOnline(); return; }
+  if(o.t==='state' && ROLE==='guest'){
+    const fresh=!G || o.G.turnNo<G.turnNo || $('#game').classList.contains('hidden');
+    G=o.G; G.events=o.evs||[]; viewer=1; pending=false;
+    if(fresh){ shownHp=G.p.map(p=>p.hp); showGameScreen(); }
+    if(!G.over) document.querySelectorAll('.result').forEach(x=>x.remove());
+    busy=true; await flush(); busy=false; render();
+    if(G.over) showResult();
+    return;
+  }
+  if(o.t==='act' && ROLE==='host' && G && !G.over && G.cur===1){
+    const p=G.p[1], a=o.a||{}; let ok=false;
+    if(a.k==='end'){ if(canEndTurn(G,p).ok){ endTurn(G); ok=true; } }
+    else if(a.k==='play'||a.k==='skill') ok=doAction(G,p,a);
+    pushState(G.events.slice());   // 无效操作也回传当前局面，客人端解除等待
+    if(ok){ busy=true; await flush(); busy=false; if(G.over) showResult(); else afterTurnChange(); }
+    return;
+  }
+  if(o.t==='again' && ROLE==='host' && G && G.over){ startOnline(); }
 }
 
 // ---------- flow ----------
@@ -1215,7 +1295,7 @@ async function afterTurnChange(initial=false){
   if(p.ai){ await aiTurnAnimated(); return; }
   if(MODE==='hot'){
     if(viewer!==p.i || initial){ await passScreen(p); viewer=p.i; shownHp=G.p.map(q=>q.hp); render(); }
-  } else viewer=0;
+  } else viewer=myIdx();
   render();
 }
 async function aiTurnAnimated(){
@@ -1234,7 +1314,7 @@ async function aiTurnAnimated(){
   afterTurnChange();
 }
 async function humanPlay(uid){
-  if(busy) return; const p=G.p[G.cur]; const c=p.hand.find(x=>x.uid===uid); if(!c||p.ai) return;
+  if(busy||pending) return; const p=G.p[G.cur]; const c=p.hand.find(x=>x.uid===uid); if(!c||p.ai) return;
   let prm={};
   if(c.id==='recall'){
     const d=await chooseCards({title:tr('归位：选 2 张手牌弃掉','Recall: choose 2 cards to discard'),cards:p.hand.filter(x=>x.uid!==uid),n:2}); if(!d) return;
@@ -1242,36 +1322,40 @@ async function humanPlay(uid){
     const pk=await chooseCards({title:tr('选 1 张专属武器拿到手上','Choose 1 signature weapon to take'),cards:t,n:1}); if(!pk) return;
     prm={discards:d,pick:pk[0]};
   }
-  busy=true; playCard(G,p,uid,prm); await flush(); busy=false; render();
+  if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'play',uid,prm}}); return; }
+  busy=true; playCard(G,p,uid,prm); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; render();
   if(G.over) showResult();
 }
 async function humanSkill(id){
-  if(busy) return; const p=G.p[G.cur]; let prm={};
+  if(busy||pending) return; const p=G.p[G.cur]; let prm={};
   if(id==='storm'){ const d=await chooseCards({title:tr(`雷暴之神：选 ${TW.stormCost} 张手牌放逐`,`God of Storms: choose ${TW.stormCost} card(s) to banish`),cards:p.hand,n:TW.stormCost}); if(!d) return; prm={cards:d}; }
   if(id==='curse'){ const d=await chooseCards({title:tr('毒咒交换：选 1 张非毒药手牌弃掉','Venom Exchange: choose 1 non-Poison card to discard'),cards:p.hand.filter(c=>c.id!=='poison'),n:1}); if(!d) return; prm={card:d[0]}; }
   if(id==='feed'){
     const need=feedNeeds(G); prm={discards:{}};
     for(const q of G.p){
-      if(need[q.i]<=0||q.ai) continue;
+      if(need[q.i]<=0||q.ai||(MODE==='online'&&q.i!==myIdx())) continue;   // 联机时对方的弃牌自动选最不重要的
       if(q!==p && MODE==='hot') await passScreen(q,tr(`${dn(q)}：阿努比斯发动了称心喂兽，你要选 ${need[q.i]} 张弃掉`,`${dn(q)}: Anubis used Feed the Devourer. Choose ${need[q.i]} card(s) to discard.`));
       const d=await chooseCards({title:tr(`${dn(q)}：选 ${need[q.i]} 张弃掉`,`${dn(q)}: choose ${need[q.i]} card(s) to discard`),cards:q.hand,n:need[q.i],noCancel:q!==p});
       if(!d) return; prm.discards[q.i]=d;
       if(q!==p && MODE==='hot') await passScreen(p,tr(`把设备交回 ${dn(p)}`,`Pass the device back to ${dn(p)}`));
     }
   }
-  busy=true; useSkill(G,p,id,prm); await flush(); busy=false; render();
+  if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'skill',id,prm}}); return; }
+  busy=true; useSkill(G,p,id,prm); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; render();
   if(G.over) showResult();
 }
 $('#endBtn').onclick=async()=>{
-  if(busy||!G) return; const p=G.p[G.cur]; if(!canEndTurn(G,p).ok) return;
-  busy=true; endTurn(G); await flush(); busy=false; afterTurnChange();
+  if(busy||pending||!G) return; const p=G.p[G.cur]; if(!canEndTurn(G,p).ok) return;
+  if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'end'}}); return; }
+  busy=true; endTurn(G); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; afterTurnChange();
 };
 function showResult(){
   const r=document.createElement('div'); r.className='result';
   const w=G.winner==null?tr('平局','Draw'):tr(`${dn(G.p[G.winner])} 获胜`,`${dn(G.p[G.winner])} wins`);
   r.innerHTML=`<div class="box"><div class="t">${esc(w)}</div><div style="color:var(--dim);margin-bottom:14px">${esc(nm(G.cause||'',LANG))} · ${tr(`第 ${G.round} 回合`,`round ${G.round}`)}</div><button class="primary" id="againBtn">${tr('再来一局','Play again')}</button> <button id="backBtn">${tr('返回选人','Hero select')}</button> <button id="stayBtn">${tr('看记录','View log')}</button></div>`;
   $('#board').appendChild(r);
-  r.querySelector('#againBtn').onclick=()=>{ r.remove(); startGame(); };
+  if(isGuest()){ const b=r.querySelector('#againBtn'); b.textContent=tr('请房主再来一局','Ask host for a rematch'); b.onclick=()=>{ netSend({t:'again'}); b.disabled=true; b.textContent=tr('等待房主…','Waiting for host…'); }; }
+  else r.querySelector('#againBtn').onclick=()=>{ r.remove(); if(isHost()) startOnline(); else startGame(); };
   r.querySelector('#backBtn').onclick=()=>{ r.remove(); backToMenu(); };
   r.querySelector('#stayBtn').onclick=()=>r.remove();
 }
