@@ -28,6 +28,16 @@ select,input{font:inherit;color:inherit;background:var(--panel2);border:1px soli
 #setup h2{margin:0 0 6px;font-size:20px}
 #setup .sub{color:var(--dim);margin-bottom:18px}
 .modes{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+#fmts{margin-top:-8px}
+.htile .ord{position:absolute;top:4px;right:6px;background:var(--gold);color:#111;border-radius:50%;width:18px;height:18px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.htile{position:relative}
+.bench{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.bench .bh{font-size:11.5px;padding:3px 8px;border-radius:7px;border:1px solid #4b5668;background:#18202c;color:var(--txt);display:flex;align-items:center;gap:6px;cursor:default}
+.bench button.bh:not(:disabled){cursor:pointer;border-color:var(--gold)}
+.bench button.bh:not(:disabled):hover{background:#2a2410}
+.bench .bh .mhp{width:44px;height:6px;border-radius:3px;background:#333;overflow:hidden}.bench .bh .mhp i{display:block;height:100%;background:var(--green)}
+.bench .bh.dead{opacity:.45;text-decoration:line-through}
+
 .modes button.on{background:#2c5fd8;border-color:#3e70ea}
 .pickrow{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .pickcol h3{margin:0 0 8px;font-size:15px;color:var(--dim)}
@@ -226,6 +236,11 @@ table.sim th{background:var(--panel2)}
     <button data-m="watch"></button>
     <button data-m="online"></button>
   </div>
+  <div class="modes" id="fmts">
+    <button data-f="1v1" class="on">1v1</button>
+    <button data-f="3v3">3v3</button>
+    <span id="fmtNote" style="color:var(--dim);font-size:13px;align-self:center"></span>
+  </div>
   <div class="pickrow">
     <div class="pickcol"><h3 id="lab0"></h3><div class="herogrid" id="grid0"></div><div class="hdetail" id="det0"></div></div>
     <div class="pickcol"><h3 id="lab1"></h3><div class="herogrid" id="grid1"></div><div class="hdetail" id="det1"></div></div>
@@ -400,6 +415,8 @@ const CARDS = {
   aid:{name:'急救',type:'reaction',tags:[],cost:1,tcost:1,trig:'damaged',val:3,text:'触发：你受到攻击伤害后血量低于一半。回复 25。'},
   counterspell:{name:'法术反制',type:'reaction',tags:[],cost:1,tcost:2,trig:'skill',val:3,text:'触发：对手发动主动技能时。这次技能无效（次数和行动点照扣）。'},
   veto:{name:'否决',type:'reaction',tags:[],cost:1,tcost:2,trig:'decision',val:3,text:'触发：对手使用决意牌时。这张决意牌无效。'},
+  guardian:{name:'护主',type:'reaction',tags:[],cost:1,tcost:2,trig:'lethal',val:3,text:'3v3 用。触发：你的出战英雄将要倒下时。和血量最多的后备英雄交换，由他承受这次伤害。'},
+  pitfall:{name:'陷坑',type:'reaction',tags:[],cost:1,tcost:1,trig:'retreat',val:3,text:'3v3 用。触发：对手撤退换人时。新上场的英雄减速 1 回合。'},
   mirror:{name:'镜盾',type:'reaction',tags:[],hand:true,cost:2,tcost:2,trig:'combo',val:3,text:'手坑：不用盖放，留在手里。触发：对手的元素连携命中你时。这次连携无效。'},
   talisman:{name:'雷符',type:'action',tags:['元素'],el:'thunder',atk:true,val:3,text:'造成 10 伤害，并施加雷元素。连携：潮湿→感电（麻痹 1 回合）；冰冻→碎裂（+30 伤害，解除冰冻）。'},
 };
@@ -458,6 +475,8 @@ const CARD_EN = {
   aid:['First Aid','Trigger: after attack damage leaves you below half HP. Heal 25.'],
   counterspell:['Counterspell','Trigger: when the enemy uses an active skill. The skill has no effect (its use and AP are still spent).'],
   veto:['Veto','Trigger: when the enemy plays a Resolve card. That card has no effect.'],
+  guardian:['Guardian','For 3v3. Trigger: when your active hero would be defeated. Swap in your benched hero with the most HP; they take this damage instead.'],
+  pitfall:['Pitfall','For 3v3. Trigger: when the enemy retreats. The hero who steps in is Slowed for 1 round.'],
   mirror:['Mirror Shield','Hand trap: not Set; stays in your hand. Trigger: when an enemy element combo hits you. The combo has no effect.'],
   talisman:['Thunder Talisman','Deal 10 damage and apply Thunder. Combos: Wet → Shock (Paralyzed 1 round); Frozen → Shatter (+30 damage, ends Frozen).'],
 };
@@ -538,7 +557,7 @@ for(const [id,hero,name,en,cost,tags,text,textEn,ai,fx,atkFlag] of EXCL){
   CARDS[id]={name,type:'action',hero,tags,cost,text,ai,fx,excl:true,atk:!!atkFlag||tags.includes('攻击'),val:4};
   CARD_EN[id]=[en,textEn];
 }
-const AP_COST = {attack:2,thunder:4,defend:1,wall:2,herb:1,pharma:2,poison:1,recall:1,restart:0,prepare:0,iron:0,sustain:0,tenacity:0,insight:0,reshuffle:0,dodge:1,counter:1,aid:1,counterspell:1,veto:1,mirror:2,pack:1,scout:2,outfit:1,rally:1,torch:1,waterskin:1,frostvial:1,talisman:1};
+const AP_COST = {attack:2,thunder:4,defend:1,wall:2,herb:1,pharma:2,poison:1,recall:1,restart:0,prepare:0,iron:0,sustain:0,tenacity:0,insight:0,reshuffle:0,dodge:1,counter:1,aid:1,counterspell:1,veto:1,mirror:2,guardian:1,pitfall:1,pack:1,scout:2,outfit:1,rally:1,torch:1,waterskin:1,frostvial:1,talisman:1};
 for(const id in CARDS){ const D=CARDS[id]; if(D.cost==null) D.cost = D.type==='equip' ? (D.slot==='2h'?2:1) : (AP_COST[id]??1); }
 const SKILL_COST = {treasury:1,storm:1,north:0,curse:1,flood:1,holy:1,chaos:1,feed:2,ea:3};
 
@@ -556,7 +575,7 @@ function combo(G,src,tgt,zh){
 }
 // 返回触发的连携名（没有连携则 null）
 function applyEl(G,src,tgt,el){
-  if(G.over) return null; const st=tgt.st;
+  if(G.over||tgt.koPending) return null; const st=tgt.st;
   if(el==='thunder'){
     if(st['潮湿']){ if(noCombo(G,src,tgt)) return null; delete st['潮湿']; combo(G,src,tgt,'感电'); addStatus(G,tgt,'麻痹',1); return '感电'; }
     if(st['冰冻']){ if(noCombo(G,src,tgt)) return null; delete st['冰冻']; combo(G,src,tgt,'碎裂'); hit(G,tgt,TW.elShatter,'damage','碎裂'); return '碎裂'; }
@@ -583,7 +602,7 @@ function applyEl(G,src,tgt,el){
   sk('boreas','north').text+='（冰元素：敌方潮湿时直接冻结，不用掷骰）'; sk('boreas','north').en.text+=' (Ice element: if the enemy is Wet, they are Frozen without a roll.)';
   sk('hapi','flood').text+='（水元素：攻击后敌方潮湿）'; sk('hapi','flood').en.text+=' (Water element: the enemy becomes Wet after the attack.)';
 }
-const LIMIT2 = ['torch','waterskin','frostvial','talisman','scout','outfit','rally','dodge','counter','aid','counterspell','veto','mirror'];
+const LIMIT2 = ['torch','waterskin','frostvial','talisman','scout','outfit','rally','dodge','counter','aid','counterspell','veto','mirror','guardian','pitfall'];
 const searchPool = (p,id) => id==='outfit' ? p.deck.filter(c=>CARDS[c.id].type==='equip') : id==='rally' ? p.deck.filter(c=>CARDS[c.id].excl&&CARDS[c.id].hero===p.hero) : p.deck.slice();
 function aiCardScore(G,p,c){
   const D=CARDS[c.id]; let v=D.val||3;
@@ -602,6 +621,8 @@ const RX = {
   counterspell:{fx:(G,me,x)=>{ x.negate=true; }},
   veto:{fx:(G,me,x)=>{ x.negate=true; }},
   mirror:{fx:(G,me,x)=>{ x.negate=true; }},
+  guardian:{cond:(G,me,x)=>me.bench&&me.bench.some(h=>h.hp>(x.amt||0)), fx:(G,me,x)=>{ x.swap=aiPromoteIdx(me); }},
+  pitfall:{fx:(G,me,x)=>addStatus(G,x.src,'减速',1)},
 };
 // 英雄专属牌里改成反应牌的（每个英雄 1 张，id 不变）
 const RX_EXCL = [
@@ -617,8 +638,8 @@ const RX_EXCL = [
  ['n_guard','守门','Gatekeeper','draw',1,'对手随机弃 1 张手牌。','The enemy discards 1 card at random.',{cond:(G,me,x)=>x.src.hand.length>0, fx:(G,me,x)=>{ const q=x.src; const c=q.hand.splice(Math.floor(RAND()*q.hand.length),1)[0]; q.discard.push(c); log(G,l=>l==='en'?`${pn(q,l)} discards [${cn(c.id,l)}]`:`${q.name} 弃掉【${CARDS[c.id].name}】`,'skill'); }}],
  ['os_wrap','裹尸布','Mummy Wraps','lethal',2,'不会倒下，血量变为 20。','You are not defeated; your HP becomes 20.',{fx:(G,me,x)=>{ x.save=20; }}],
 ];
-const TRIG_ZH = {attacked:'你被攻击时',damaged:'你受到攻击伤害后',skill:'对手发动主动技能时',decision:'对手使用决意牌时',combo:'对手的元素连携命中你时',poisoned:'你中毒时',enemyHeal:'对手回复血量时',draw:'对手用牌抽牌或检索后',lethal:'你将要倒下时'};
-const TRIG_EN = {attacked:'when you are attacked',damaged:'after you take attack damage',skill:'when the enemy uses an active skill',decision:'when the enemy plays a Resolve card',combo:'when an enemy element combo hits you',poisoned:'when you become Poisoned',enemyHeal:'when the enemy heals',draw:'after the enemy draws or searches with a card',lethal:'when you would be defeated'};
+const TRIG_ZH = {retreat:'对手撤退换人时',attacked:'你被攻击时',damaged:'你受到攻击伤害后',skill:'对手发动主动技能时',decision:'对手使用决意牌时',combo:'对手的元素连携命中你时',poisoned:'你中毒时',enemyHeal:'对手回复血量时',draw:'对手用牌抽牌或检索后',lethal:'你将要倒下时'};
+const TRIG_EN = {retreat:'when the enemy retreats',attacked:'when you are attacked',damaged:'after you take attack damage',skill:'when the enemy uses an active skill',decision:'when the enemy plays a Resolve card',combo:'when an enemy element combo hits you',poisoned:'when you become Poisoned',enemyHeal:'when the enemy heals',draw:'after the enemy draws or searches with a card',lethal:'when you would be defeated'};
 for(const [id,name,en,trig,tcost,txt,txtEn,r] of RX_EXCL){
   const old=CARDS[id];
   CARDS[id]={name,type:'reaction',hero:old.hero,tags:[],cost:1,tcost,trig,excl:true,val:4,text:`触发：${TRIG_ZH[trig]}。${txt}`,en,textEn:`Trigger: ${TRIG_EN[trig]}. ${txtEn}`};
@@ -628,7 +649,7 @@ NAME_EN['反击']='Counterattack'; NAME_EN['急救']='First Aid'; NAME_EN['红�
 const DRAWISH = new Set(['restart','prepare','insight','reshuffle','pack','scout','outfit','rally','g_pride','y_whip','b_wings','m_brew','h_offering','ho_crown','n_guide','os_tree','t_goats']);
 // 对手回合里，owner 的盖牌（或手坑）满足条件且行动点够就自动触发；每个事件最多触发 1 张
 function react(G,owner,trig,x={}){
-  if(G.over||G._react||G.cur===owner.i||!owner.set) return null;
+  if(G.over||G._react||G.cur===owner.i||!owner.set||owner.koPending) return null;
   if(blocked(owner,'action')) return null;
   const pool=[...owner.set.map(c=>[owner.set,c]),...owner.hand.filter(c=>CARDS[c.id].hand).map(c=>[owner.hand,c])];
   for(const [arr,c] of pool){
@@ -690,17 +711,96 @@ function buildDeck(h,comp){
   return d;
 }
 let UID = 1;
+// ---------- v0.4 3v3：后备区、撤退、击倒换人 ----------
+let TEAM_HP = 0.5;   // 3v3 时每个英雄的血量倍数（三个人加起来约 1.5 倍）
+let TEAM_ADJ = {"gilgamesh": 0.8, "yandi": 0.9, "achilles": 0.8, "thor": 1.9, "boreas": 1.8, "medea": 1.15, "hapi": 1.05, "horus": 0.85, "set": 0.9, "anubis": 0.85, "osiris": 0.75};   // 3v3 里每个英雄的额外血量系数（3v3 单独平衡）
+const HERO_FIELDS = ['hero','name','nameEn','hp','maxHp','st','revenge','envy','def','wall','gear','weapons','once'];
+const RETREAT_COST = {gilgamesh:2,anubis:2,osiris:2};
+const retreatCost = h => RETREAT_COST[h]||1;
+const RETREAT_BLOCK = ['定身','冰冻','麻痹','压制','封印','放逐'];
+const takeHero = p => Object.fromEntries(HERO_FIELDS.map(k=>[k,p[k]]));
+const putHero = (p,h) => HERO_FIELDS.forEach(k=>{ p[k]=h[k]; });
+function swapActive(p,idx){ const out=takeHero(p); putHero(p,p.bench[idx]); p.bench[idx]=out; }
+// 3v3 队伍卡组：三个英雄各自的预设卡组按比例合成 50 张，再修正到符合卡组规则
+function teamComp(hs){
+  const tot={}; hs.forEach(h=>{ const c=deckComp(h); for(const id in c) tot[id]=(tot[id]||0)+c[id]/hs.length; });
+  const c={}; const rem=[]; for(const id in tot){ c[id]=Math.floor(tot[id]); rem.push([id,tot[id]-c[id]]); }
+  rem.sort((a,b)=>b[1]-a[1]); let n=Object.values(c).reduce((a,b)=>a+b,0);
+  for(let k=0;n<50;k++){ c[rem[k%rem.length][0]]++; n++; }
+  const cap=(id,m)=>{ if((c[id]||0)>m){ c.attack=(c.attack||0)+c[id]-m; c[id]=m; } };
+  for(const id in c){ const D=CARDS[id];
+    if(D.type==='decision'||D.type==='equip'||D.excl||LIMIT2.includes(id)) cap(id,2);
+    if(D.special) cap(id,1); if((D.type==='equip'||D.excl)&&D.hero&&!hs.includes(D.hero)) cap(id,0); }
+  cap('pack',4); cap('poison',hs.includes('medea')?6:1); cap('thunder',RULES.thunderCopies);
+  const shrink=(pred,max)=>{ let t; while((t=Object.keys(c).filter(id=>pred(CARDS[id])&&c[id]>0)).reduce((a,id)=>a+c[id],0)>max){ const id=t.sort((a,b)=>c[b]-c[a])[0]; c[id]--; c.attack=(c.attack||0)+1; } };
+  shrink(D=>D.type==='decision',10); shrink(D=>D.type==='equip',10); shrink(D=>!!D.special,5);
+  for(const id of ['guardian','pitfall']) if(!c[id]){ const big=Object.keys(c).filter(k=>CARDS[k].type==='action'&&!CARDS[k].excl).sort((a,b)=>c[b]-c[a])[0]; c[big]--; c[id]=1; }   // 3v3 专用的两张反应牌各放 1 张
+  for(const id in c) if(!c[id]) delete c[id];
+  return c;
+}
+function teamProblems(hs,c){
+  const P=[]; const total=Object.values(c).reduce((a,b)=>a+b,0); if(total!==50) P.push(`总数 ${total}≠50`);
+  let dec=0,eq=0,sp=0;
+  for(const id in c){ const D=CARDS[id], k=c[id];
+    if(D.type==='decision'){ dec+=k; if(k>2) P.push(D.name+' >2'); }
+    if(D.type==='equip'){ eq+=k; if(k>2) P.push(D.name+' >2'); }
+    if(D.special){ sp+=k; if(k>1) P.push(D.name+' >1'); }
+    if((D.excl||D.type==='equip')&&D.hero&&!hs.includes(D.hero)&&k>0) P.push(D.name+' 不是队伍英雄的');
+    if((D.excl||LIMIT2.includes(id))&&k>2) P.push(D.name+' >2'); }
+  if(dec>10) P.push('决意 >10'); if(eq>10) P.push('装备 >10'); if(sp>5) P.push('特殊 >5');
+  if((c.poison||0)>(hs.includes('medea')?6:1)) P.push('毒药超限'); if((c.pack||0)>4) P.push('背包 >4');
+  return P;
+}
+function retreatCheck(G,p,idx){
+  if(G.over||G.p[G.cur]!==p) return no(tr('不是你的回合','Not your turn'));
+  if(G.promote.length) return no(tr('等待换人','Waiting for a replacement hero'));
+  if(!p.bench||!p.bench[idx]) return no('');
+  if(p.retreated) return no(tr('本回合已经撤退过','Already retreated this turn'));
+  const b=RETREAT_BLOCK.find(n=>p.st[n]); if(b) return no(tr(`【${b}】中，不能撤退`,`${nm(b,'en')}: cannot retreat`));
+  const c=retreatCost(p.hero); if((p.ap||0)<c) return no(tr(`行动点不够（要 ${c}，有 ${p.ap||0}）`,`Not enough AP (needs ${c}, have ${p.ap||0})`));
+  return OK;
+}
+function retreat(G,p,idx){
+  if(!retreatCheck(G,p,idx).ok) return false;
+  p.ap-=retreatCost(p.hero); p.retreated=true; ['减速','受限'].forEach(n=>delete p.st[n]);
+  const outZh=p.name, outEn=p.nameEn; swapActive(p,idx);
+  log(G,l=>l==='en'?`${outEn} retreats; ${p.nameEn} steps in`:`${outZh} 撤退，${p.name} 上场`,'play'); ev(G,{t:'switch',pi:p.i,hp:p.hp,maxHp:p.maxHp});
+  react(G,opp(G,p),'retreat',{src:p});
+  return true;
+}
+function koHero(G,p,cause){
+  const o=opp(G,p);
+  log(G,l=>l==='en'?`${pn(p,l)} is knocked out (${nm(cause,l)})!`:`${p.name} 被击倒了（${cause}）！`,'bad');
+  p.discard.push(...(p.gear?[p.gear]:[]),...p.weapons); p.gear=null; p.weapons=[];
+  p.fallen.push(takeHero(p)); p.koPending=true; p.st={}; p.revenge=0; p.envy=0; p.def=0; p.wall=false;
+  if(!G.promote.includes(p.i)) G.promote.push(p.i);
+  ev(G,{t:'ko',pi:p.i,score:p.fallen.length});
+  log(G,l=>l==='en'?`Knockouts: ${pn(o,l)}'s side ${p.fallen.length}/${p.fallen.length+p.bench.length}`:`击倒数：${o.name} 一方 ${p.fallen.length}/${p.fallen.length+p.bench.length}`,'sys');
+}
+function promote(G,p,idx){
+  if(!p.koPending||!p.bench[idx]) return false;
+  putHero(p,p.bench.splice(idx,1)[0]); p.koPending=false; G.promote=G.promote.filter(x=>x!==p.i);
+  log(G,l=>l==='en'?`${pn(p,l)} steps in`:`${p.name} 上场`,'play'); ev(G,{t:'switch',pi:p.i,hp:p.hp,maxHp:p.maxHp});
+  return true;
+}
+const aiPromoteIdx = p => p.bench.reduce((b,h,i,a)=>h.hp>a[b].hp?i:b,0);
+function aiResolve(G){ for(const pi of [...G.promote]){ const q=G.p[pi]; if(q.ai) promote(G,q,aiPromoteIdx(q)); } }
 function newGame(heroA, heroB, aiA, aiB, opt={}){
-  const G={p:[],cur:0,first:0,round:1,turnNo:0,events:[],logs:[],over:false,winner:null,cause:null,silent:!!opt.silent,hpMul:opt.hpMul||HP_MUL};
-  const names = opt.names || [HEROES[heroA].name, HEROES[heroB].name];
-  const namesEn = opt.namesEn || [HEROES[heroA].en.name, HEROES[heroB].en.name];
-  if(!opt.names && heroA===heroB){ names[0]+='（甲）'; names[1]+='（乙）'; namesEn[0]+=' (A)'; namesEn[1]+=' (B)'; }
-  [heroA,heroB].forEach((h,i)=>{
-    const H=HEROES[h];
-    const hp=Math.round((TW.hp[h]||H.hp)*G.hpMul);
-    G.p.push({i,hero:h,name:names[i],nameEn:namesEn[i],ai:[aiA,aiB][i],hp,maxHp:hp,
-      deck:shuffle(buildDeck(h,opt.comps&&opt.comps[i]).map(id=>({uid:UID++,id}))),hand:[],discard:[],exile:[],gear:null,weapons:[],
-      st:{},set:[],revenge:0,envy:0,def:0,wall:false,herbBoost:0,tenacity:0,skipDraw:false,uses:{},once:{},
+  const teams=[heroA,heroB].map(x=>Array.isArray(x)?x.slice():[x]);
+  const team=teams[0].length>1;
+  const G={p:[],cur:0,first:0,round:1,turnNo:0,events:[],logs:[],over:false,winner:null,cause:null,silent:!!opt.silent,team,promote:[],
+    hpMul:(opt.hpMul||HP_MUL)*(team?TEAM_HP:1)};
+  const pre=opt.prefix||['',''], preEn=opt.prefixEn||pre;
+  teams.forEach((hs,i)=>{
+    const heroes=hs.map(h=>{ const H=HEROES[h], hp=team?Math.max(10,Math.round((TW.hp[h]||H.hp)*G.hpMul*(TEAM_ADJ[h]||1)/5)*5):Math.round((TW.hp[h]||H.hp)*G.hpMul);
+      const dup=teams[1-i].includes(h), sfx=dup?(i?'（乙）':'（甲）'):'', sfxEn=dup?(i?' (B)':' (A)'):'';
+      let name=pre[i]+H.name+sfx, nameEn=preEn[i]+H.en.name+sfxEn;
+      if(!team&&opt.names){ name=opt.names[i]; nameEn=(opt.namesEn||opt.names)[i]; }
+      return {hero:h,name,nameEn,hp,maxHp:hp,st:{},revenge:0,envy:0,def:0,wall:false,gear:null,weapons:[],once:{}}; });
+    const comp=(opt.comps&&opt.comps[i])||(team?teamComp(hs):null);
+    G.p.push({i,ai:[aiA,aiB][i],...heroes[0],bench:heroes.slice(1),fallen:[],koPending:false,
+      deck:shuffle(buildDeck(hs[0],comp).map(id=>({uid:UID++,id}))),hand:[],discard:[],exile:[],
+      set:[],herbBoost:0,tenacity:0,skipDraw:false,uses:{},retreated:false,
       decisionUsed:false,noAttack:false,noDecision:false,turns:0,_ai:{}});
   });
   let a,b; do{ a=d6(); b=d6(); }while(a===b);
@@ -729,6 +829,7 @@ const no = why => ({ok:false,why});
 const OK = {ok:true};
 
 function addStatus(G,p,name,dur,layers=1,cap=1){
+  if(p.koPending) return;
   const d = dur + (G.p[G.cur]===p ? 1 : 0);   // 施加在自己回合时，当前回合不算
   const s = p.st[name];
   if(s){ s.layers=Math.min(cap,s.layers+layers); s.dur=Math.max(s.dur,d); }
@@ -742,32 +843,35 @@ function cleanse(G,p){
   if(ns.length) log(G,l=>l==='en'?`${pn(p,l)} cleanses ${ns.map(n=>'['+nm(n,l)+']').join('')}`:`${p.name} 解除了 ${ns.map(n=>'【'+n+'】').join('')}`,'good');
 }
 function die(G,p,cause){
-  if(G.over) return;
+  if(G.over||p.koPending) return;
+  if(p.bench&&p.bench.length){ koHero(G,p,cause); return; }
   G.over=true; G.winner=1-p.i; G.cause=String(cause).replace(/\s*[×\d\/]+$/,'');
   log(G,l=>l==='en'?`${pn(p,l)} is defeated (${nm(cause,l)}). ${pn(G.p[G.winner],l)} wins!`:`${p.name} 倒下了（${cause}）。${G.p[G.winner].name} 获胜！`,'win'); ev(G,{t:'over'});
 }
 function applyHp(G,p,amt,label){
-  if(G.over) return;
+  if(G.over||p.koPending) return;
   if(amt>0 && p.tenacity>0 && amt>=p.maxHp && p.hp-amt<=0){
     p.hp=10; p.tenacity=0; const top=p.discard.splice(-2); p.deck.push(...top);
     ev(G,{t:'dmg',pi:p.i,amt,hp:p.hp,saved:true});
     log(G,l=>l==='en'?`${pn(p,l)}'s [Fortitude] triggers: stays at 10 HP; top ${top.length} discard card(s) go to the bottom of the deck`:`${p.name} 的【坚毅】触发：保留 10 血，弃牌堆顶 ${top.length} 张放到牌库底`,'good'); return;
   }
-  if(amt>0&&p.hp-amt<=0){ const r=react(G,p,'lethal',{}); if(r&&r.save){ p.hp=Math.min(p.maxHp,r.save); ev(G,{t:'dmg',pi:p.i,amt,hp:p.hp,saved:true});
+  if(amt>0&&p.hp-amt<=0){ const r=react(G,p,'lethal',{amt}); if(r&&r.swap!=null&&p.bench[r.swap]){ const outZh=p.name,outEn=p.nameEn; swapActive(p,r.swap);
+    log(G,l=>l==='en'?`${outEn} is pulled back; ${p.nameEn} takes the hit`:`${outZh} 被换下，${p.name} 顶上来挨这一下`,'good'); ev(G,{t:'switch',pi:p.i,hp:p.hp,maxHp:p.maxHp}); }
+  else if(r&&r.save){ p.hp=Math.min(p.maxHp,r.save); ev(G,{t:'dmg',pi:p.i,amt,hp:p.hp,saved:true});
     log(G,l=>l==='en'?`${pn(p,l)} hangs on at ${p.hp} HP`:`${p.name} 撑住了，血量 ${p.hp}`,'good'); return; } }
   p.hp=Math.max(0,p.hp-amt); ev(G,{t:'dmg',pi:p.i,amt,hp:p.hp});
   if(p.hp<=0) die(G,p,label);
 }
 function heal(G,p,amt,label,labelEn){ G._healed=null; heal0(G,p,amt,label,labelEn); if(G._healed&&!G.over){ const h=G._healed; G._healed=null; react(G,opp(G,h),'enemyHeal',{healer:h}); } }
 function heal0(G,p,amt,label,labelEn){
-  if(G.over) return;
+  if(G.over||p.koPending) return;
   const real=Math.max(0,Math.min(amt,p.maxHp-p.hp)); p.hp+=real; if(real>0&&!G._react) G._healed=p;
   ev(G,{t:'heal',pi:p.i,amt:real,hp:p.hp});
   log(G,l=>l==='en'?`${pn(p,l)} [${labelEn||nm(label,l)}] heals ${real}${real<amt?` (full HP, ${amt-real} wasted)`:''}`:`${p.name}【${label}】回复 ${real}${real<amt?`（满血，浪费 ${amt-real}）`:''}`,'heal');
 }
 // kind: 'damage'（伤害，可被通用减免） | 'loss'（扣除血量，不能减免）
 function hit(G,t,amt,kind,label,unred=false){
-  if(G.over) return;
+  if(G.over||t.koPending) return;
   let a=amt, note='', noteEn='';
   if(kind==='damage' && !unred && has(t,'papyrus')){ a=Math.max(0,a-TW.papyrus); note=`（头环 -${TW.papyrus}）`; noteEn=` (Circlet -${TW.papyrus})`; }
   if(unred){ note='（无法减免）'; noteEn=' (cannot be reduced)'; }
@@ -775,7 +879,7 @@ function hit(G,t,amt,kind,label,unred=false){
   applyHp(G,t,a,label);
 }
 function attack(G,src,tgt,o){
-  if(G.over) return;
+  if(G.over||tgt.koPending||src.koPending) return;
   const rc=react(G,tgt,'attacked',{src,o});
   if(G.over) return;
   if(rc&&rc.negate){ if(o.card||TW.skillRevenge) src.revenge=0; ev(G,{t:'attack',from:src.i,to:tgt.i,crit:false});
@@ -829,7 +933,7 @@ const qualTablet = p => ['美索不达米亚','巴比伦','神性'].every(t=>HER
 function startTurn(G){
   if(G.over) return;
   const p=G.p[G.cur];
-  p.turns++; G.turnNo++; p.uses={}; p.decisionUsed=false; p.wall=false; p._ai={}; p.atkPlayed=0; p.thunderPlayed=0;
+  p.turns++; G.turnNo++; p.uses={}; p.decisionUsed=false; p.wall=false; p.retreated=false; (p.bench||[]).forEach(b=>{ b.wall=false; }); p._ai={}; p.atkPlayed=0; p.thunderPlayed=0;
   p.ap=Math.min(AP_MAX,(p.ap||0)+AP_REC);
   if(p.tenacity>0) p.tenacity--;
   const firstTurn = G.turnNo===1;
@@ -857,6 +961,7 @@ function startTurn(G){
 }
 function canEndTurn(G,p){
   if(G.over||G.p[G.cur]!==p) return no('');
+  if(G.promote&&G.promote.length) return no(tr('先选下一个出战英雄','Choose the next hero first'));
   if(p.hero==='boreas' && (p.uses.north||0)<2 && skillCheck(G,p,'north').ok) return no(tr('波瑞阿斯每回合必须发动 2 次技能','Boreas must use North Wind twice each turn'));
   return OK;
 }
@@ -873,6 +978,7 @@ function recallTargets(p){ return [...p.deck,...p.discard].filter(c=>{ const D=C
 function cardCheck(G,p,c){
   const D=CARDS[c.id];
   if(G.over||G.p[G.cur]!==p) return no(tr('不是你的回合','Not your turn'));
+  if(G.promote&&G.promote.length) return no(tr('等待换人','Waiting for a replacement hero'));
   if(D.type==='action'){
     const b=blocked(p,'action'); if(b) return no(tr(`【${b}】中，不能用行动牌`,`${nm(b,'en')}: cannot play action cards`));
     if(D.excl&&D.hero!==p.hero) return no(tr(`${HEROES[D.hero].name} 专属`,`${HEROES[D.hero].en.name} only`));
@@ -990,6 +1096,7 @@ function skillDefs(p){
 function skillCheck(G,p,id){
   const S=skillDefs(p).find(s=>s.id===id); if(!S) return no('');
   if(G.over||G.p[G.cur]!==p) return no(tr('不是你的回合','Not your turn'));
+  if(G.promote&&G.promote.length) return no(tr('等待换人','Waiting for a replacement hero'));
   const b=blocked(p,S.eq?'eqskill':'skill'); if(b) return no(tr(`【${b}】中，不能用${S.eq?'装备技能':'主动技能'}`,`${nm(b,'en')}: cannot use ${S.eq?'gear skills':'active skills'}`));
   if(S.once&&p.once[id]) return no(tr('每局只能用 1 次','Once per game'));
   if((p.uses[id]||0)>=S.per) return no(tr('本回合次数已用完','No uses left this turn'));
@@ -1082,6 +1189,9 @@ function aiAct(G,p){
   const aiv=(c)=>{ const a=CARDS[c.id].ai; return a&&typeof a.v==='function'?a.v(G,p,o):(a&&a.v)||0; };
   const okAI=(c)=>{ const a=CARDS[c.id].ai; return !a||!a.ok||a.ok(G,p,o); };
   const gearBonus = EQ_BONUS_NOW(p,o);
+  if(p.bench&&p.bench.length&&!p.retreated){ const bi=aiPromoteIdx(p), b=p.bench[bi], c=retreatCost(p.hero);
+    const ctrl=p.st['减速']||p.st['受限'], low=p.hp<p.maxHp*0.3&&b.hp>b.maxHp*0.6&&b.hp>p.hp*2;
+    if((ctrl||low)&&p.ap-c>=2&&retreatCheck(G,p,bi).ok) return {k:'retreat',idx:bi}; }
   // 0 必须 / 免费
   { const w=find('waterskin'); if(w&&!p.st['燃烧']&&!o.st['潮湿']&&!o.st['冰冻']&&!o.st['燃烧']&&(sk('north')||(p.hero==='thor'&&sk('storm')&&p.hand.length>TW.stormCost+1))) return play(w); }
   if(p.st['燃烧']&&find('waterskin')) return play(find('waterskin'));
@@ -1141,7 +1251,7 @@ function aiAct(G,p){
     if(cands.length) return cands[0].a;
   }
   { const rx=playable.filter(c=>CARDS[c.id].type==='reaction').sort((a,b)=>CARDS[a.id].tcost-CARDS[b.id].tcost)[0];
-    if(rx && p.ap>=1+CARDS[rx.id].tcost && !(rx.id==='counterspell'&&!skillDefs(o).length) && !(rx.id==='veto'&&!o.hand.length)) return play(rx); }
+    if(rx && p.ap>=1+CARDS[rx.id].tcost && !((rx.id==='guardian'||rx.id==='pitfall')&&!G.team) && !(rx.id==='counterspell'&&!skillDefs(o).length) && !(rx.id==='veto'&&!o.hand.length)) return play(rx); }
   // 6 剩余行动点：抽牌 / 回收 / 小技能 / 防御（行动点最多存 6，每回合回 4，所以超过 2 的部分不用就浪费）
   if(sk('curse') && (A.curse||0)<2 && (!o.st['中毒']||o.st['中毒'].layers<6) && !p.hand.some(c=>c.id==='poison')){
     const j=p.hand.find(c=>['defend','wall','herb','sustain'].includes(c.id));
@@ -1163,11 +1273,13 @@ function aiAct(G,p){
 }
 function EQ_BONUS_NOW(p,o){ let b=countEq(p,'skycutter')*TW.skycutter+countEq(p,'ea')*TW.eaBonus+countEq(p,'staff')*TW.staff;
   if(HEROES[o.hero].tags.includes('神明')) b+=countEq(p,'eye')*TW.eye; if(o.st['麻痹']) b+=countEq(p,'mjolnir')*TW.mjolnir; return b+10*(p.revenge+p.envy); }
-function doAction(G,p,a){ return a.k==='play' ? playCard(G,p,a.uid,a.prm||{}) : useSkill(G,p,a.id,a.prm||{}); }
+function doAction(G,p,a){ return a.k==='play' ? playCard(G,p,a.uid,a.prm||{}) : a.k==='retreat' ? retreat(G,p,a.idx) : useSkill(G,p,a.id,a.prm||{}); }
 function aiRunTurn(G){
-  const p=G.p[G.cur]; let guard=0;
-  while(!G.over && guard++<100){ const a=aiAct(G,p); if(!a||!doAction(G,p,a)) break; }
-  if(!G.over) endTurn(G);
+  const p=G.p[G.cur]; let guard=0; aiResolve(G);
+  while(!G.over && guard++<100){ const a=aiAct(G,p); if(!a||!doAction(G,p,a)) break; aiResolve(G); }
+  aiResolve(G);
+  if(!G.over&&!G.promote.length) endTurn(G);
+  aiResolve(G);
 }
 function simulate(hA,hB,opt={}){
   const G=newGame(hA,hB,true,true,{silent:true,...opt});
@@ -1181,7 +1293,7 @@ setNums('bal');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let G=null, MODE='ai', busy=false, SPEED=1, viewer=0, shownHp=[0,0];
-let pick=[ 'gilgamesh', 'random' ];
+let pick=[ 'gilgamesh', 'random' ], FMT='1v1', pickT=[[],[]];
 const sleep=ms=>new Promise(r=>setTimeout(r, SPEED>=99?0:ms/SPEED));
 // 规则固定为最新版
 HP_MUL=1; RULES.atkPerTurn=Infinity; RULES.thunderPerTurn=1; DECK_SET='opt'; setNums('bal');   // v0.4
@@ -1212,7 +1324,8 @@ function applyStatic(){
   const so=$('#speedSel').options; [tr('慢','Slow'),tr('正常','Normal'),tr('快','Fast'),tr('瞬间','Instant')].forEach((t,i)=>so[i].textContent=t);
   $('#rulesBtn').textContent=tr('规则','Rules'); $('#simBtn').textContent=tr('平衡测试','Balance test'); $('#menuBtn').textContent=tr('返回选人','Hero select');
   $('#setupTitle').textContent=tr('选择模式和英雄','Choose mode and heroes');
-  $('#setupSub').textContent=tr('1v1。每个英雄有自己的 50 张卡组（英雄单独放）。悬停英雄或卡牌可以看完整效果。','1v1. Each hero has its own 50-card deck (the hero is kept separate). Hover a hero or card to see its full text.');
+  $('#setupSub').textContent=FMT==='3v3'?tr('3v3。每边 3 个英雄，共用一副 50 张的卡组。悬停英雄或卡牌可以看完整效果。','3v3. Each side has 3 heroes sharing one 50-card deck. Hover a hero or card to see its full text.'):tr('1v1。每个英雄有自己的 50 张卡组（英雄单独放）。悬停英雄或卡牌可以看完整效果。','1v1. Each hero has its own 50-card deck (the hero is kept separate). Hover a hero or card to see its full text.');
+  $('#fmtNote').textContent=FMT==='3v3'?tr('每边选 3 个不同的英雄，第 1 个先出战。血量 ×0.5 左右，卡组由三人的预设卡组合成。','Pick 3 different heroes per side; the first starts in play. About ×0.5 HP each; the deck is merged from the three preset decks.'):'';
   const mb=document.querySelectorAll('#modes button'); [tr('你 vs AI','You vs AI'),tr('双人同屏（轮流传设备）','Hot-seat (pass the device)'),tr('AI vs AI 观战','Watch AI vs AI'),tr('联机','Online')].forEach((t,i)=>mb[i].textContent=t);
   $('#hostBtn').textContent=tr('创建房间','Create room'); $('#orLab').textContent=tr('或输入房间码','or enter a room code'); $('#joinBtn').textContent=tr('加入','Join');
   $('#startBtn').textContent=tr('开始对战','Start');
@@ -1249,21 +1362,25 @@ function cardHTML(c,cls='',why=''){
 }
 function portrait(h,cls=''){ const H=HEROES[h]; return `<div class="pt civ-${H.civ} ${cls}">${hChar(h)}</div>`; }
 function deckListHTML(h){ const c=deckComp(h); return '<div class="deckl">'+Object.entries(c).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`${esc(cName(id))} ×${n}`).join('<br>')+'</div>'; }
-function heroDetail(h){
+function heroDetail(h,noDeck){
   if(h==='random') return tr('随机选一个英雄。','Pick a random hero.');
   const H=HEROES[h];
-  return `<b>${esc(hName(h))}</b>${hTitle(h)?' · '+esc(hTitle(h)):''}　${Math.round(H.hp*HP_MUL)} ${tr('血','HP')}<br><span style="color:var(--dim)">${H.tags.map(br).join('')}</span><br>`+
+  return `<b>${esc(hName(h))}</b>${hTitle(h)?' · '+esc(hTitle(h)):''}　${hpShown(h)} ${tr('血','HP')}<br><span style="color:var(--dim)">${H.tags.map(br).join('')}</span><br>`+
     H.skills.map(s=>`<b>${esc(skName(s))}</b>${EN()?(s.kind==='active'?` [Active · ${SKILL_COST[s.id]||0} AP] `:' [Passive] '):(s.kind==='active'?`【主动·${SKILL_COST[s.id]||0} 点】`:'【被动】')}${esc(skText(s))}`).join('<br>')+
-    `<br><span style="color:var(--dim)">${tr('卡组（50 张）：','Deck (50 cards):')}</span>`+deckListHTML(h);
+    (noDeck?'':`<br><span style="color:var(--dim)">${tr('卡组（50 张）：','Deck (50 cards):')}</span>`+deckListHTML(h));
 }
 
 // ---------- setup ----------
+const teamHpOf = h => Math.max(10,Math.round(HEROES[h].hp*HP_MUL*TEAM_HP*(TEAM_ADJ[h]||1)/5)*5);
+const hpShown = h => FMT==='3v3'?teamHpOf(h):Math.round(HEROES[h].hp*HP_MUL);
+function fillTeam(t){ const a=t.filter(h=>HERO_KEYS.includes(h)); const rest=HERO_KEYS.filter(h=>!a.includes(h)).sort(()=>Math.random()-0.5); while(a.length<3) a.push(rest.pop()); return a.slice(0,3); }
 function renderSetup(){
+  if(FMT==='3v3') return renderSetupTeam();
   [0,1].forEach(i=>{
     const g=$('#grid'+i);
     g.innerHTML=[...HERO_KEYS,'random'].map(h=>h==='random'
       ? `<div class="htile ${pick[i]==='random'?'sel':''}" data-h="random"><div class="pt" style="background:#333;width:40px;height:40px;font-size:22px;border-radius:8px">?</div><div><div class="nm">${tr('随机','Random')}</div><div class="hp">—</div></div></div>`
-      : `<div class="htile ${pick[i]===h?'sel':''}" data-h="${h}">${portrait(h)}<div><div class="nm">${esc(hName(h))}</div><div class="hp">${Math.round(HEROES[h].hp*HP_MUL)} ${tr('血','HP')}</div></div></div>`).join('');
+      : `<div class="htile ${pick[i]===h?'sel':''}" data-h="${h}">${portrait(h)}<div><div class="nm">${esc(hName(h))}</div><div class="hp">${hpShown(h)} ${tr('血','HP')}</div></div></div>`).join('');
     g.querySelectorAll('.htile').forEach(t=>{
       t.onclick=()=>{ pick[i]=t.dataset.h; renderSetup(); };
       t.onmouseenter=()=>{ $('#det'+i).innerHTML=heroDetail(t.dataset.h); };
@@ -1276,6 +1393,30 @@ function renderSetup(){
   document.querySelectorAll('.pickcol')[1].classList.toggle('hidden',MODE==='online');
   $('#onlineBox').classList.toggle('hidden',MODE!=='online'); $('#startBtn').classList.toggle('hidden',MODE==='online');
 }
+function renderSetupTeam(){
+  [0,1].forEach(i=>{
+    const g=$('#grid'+i), t=pickT[i];
+    g.innerHTML=[...HERO_KEYS,'random'].map(h=>h==='random'
+      ? `<div class="htile" data-h="random"><div class="pt" style="background:#333;width:40px;height:40px;font-size:22px;border-radius:8px">?</div><div><div class="nm">${tr('随机补齐','Fill randomly')}</div><div class="hp">—</div></div></div>`
+      : `<div class="htile ${t.includes(h)?'sel':''}" data-h="${h}">${t.includes(h)?`<span class="ord">${t.indexOf(h)+1}</span>`:''}${portrait(h)}<div><div class="nm">${esc(hName(h))}</div><div class="hp">${hpShown(h)} ${tr('血','HP')}</div></div></div>`).join('');
+    g.querySelectorAll('.htile').forEach(el=>{
+      el.onclick=()=>{ const h=el.dataset.h;
+        if(h==='random') pickT[i]=fillTeam(t);
+        else if(t.includes(h)) pickT[i]=t.filter(x=>x!==h);
+        else if(t.length<3) pickT[i]=[...t,h];
+        renderSetupTeam(); };
+      el.onmouseenter=()=>{ $('#det'+i).innerHTML=teamLine(i)+heroDetail(el.dataset.h,true)+teamDeckHTML(i); };
+    });
+    $('#det'+i).innerHTML=teamLine(i)+heroDetail(t[0]||'random',true)+teamDeckHTML(i);
+  });
+  $('#lab0').textContent = MODE==='watch'?tr('AI 甲','AI A'):MODE==='online'?tr('你的队伍','Your team'):tr('你（P1）','You (P1)');
+  $('#lab1').textContent = MODE==='ai'?tr('对手（AI）','Opponent (AI)'):MODE==='hot'?'P2':tr('AI 乙','AI B');
+  document.querySelectorAll('.pickcol')[1].classList.toggle('hidden',MODE==='online');
+  $('#onlineBox').classList.toggle('hidden',MODE!=='online'); $('#startBtn').classList.toggle('hidden',MODE==='online');
+}
+function teamDeckHTML(i){ const t=pickT[i]; if(t.length<3) return ''; const c=teamComp(t); return `<br><span style="color:var(--dim)">${tr('队伍卡组（50 张）：','Team deck (50 cards):')}</span><div class="deckl">`+Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`${esc(cName(id))} ×${n}`).join('<br>')+'</div>'; }
+function teamLine(i){ const t=pickT[i]; return `<div style="margin-bottom:6px"><b>${tr('出战顺序','Order')}：</b>${t.length?t.map(h=>esc(hName(h))).join(' → '):tr('（还没选）','(none yet)')}${t.length<3?tr(`，还差 ${3-t.length} 个（开始时随机补齐）`,` — ${3-t.length} more (filled randomly on start)`):''}</div>`; }
+$('#fmts').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; FMT=b.dataset.f; document.querySelectorAll('#fmts button').forEach(x=>x.classList.toggle('on',x===b)); applyStatic(); renderSetup(); };
 $('#modes').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; MODE=b.dataset.m; document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b)); renderSetup(); };
 $('#speedSel').onchange=e=>{ SPEED=parseFloat(e.target.value); };
 $('#startBtn').onclick=()=>startGame();
@@ -1283,10 +1424,11 @@ function backToMenu(){ netClose(); G=null; busy=false; pending=false; document.q
 $('#menuBtn').onclick=()=>{ if(G&&!G.over&&!confirm(tr('对局还没结束，确定返回？','The game is not over. Leave anyway?'))) return; backToMenu(); };
 
 function startGame(){
-  const hs=pick.map(h=>h==='random'?HERO_KEYS[Math.floor(Math.random()*HERO_KEYS.length)]:h);
+  const hs=FMT==='3v3'?pickT.map(fillTeam):pick.map(h=>h==='random'?HERO_KEYS[Math.floor(Math.random()*HERO_KEYS.length)]:h);
+  if(FMT==='3v3'){ pickT=hs.map(t=>t.slice()); }
   const ai=[MODE==='watch', MODE!=='hot'];
   const opt={};
-  if(MODE==='hot'){ opt.names=['P1 · '+HEROES[hs[0]].name,'P2 · '+HEROES[hs[1]].name]; opt.namesEn=['P1 · '+HEROES[hs[0]].en.name,'P2 · '+HEROES[hs[1]].en.name]; }
+  if(MODE==='hot'){ opt.prefix=['P1 · ','P2 · ']; }
   G=newGame(hs[0],hs[1],ai[0],ai[1],opt);
   shownHp=G.p.map(p=>p.hp); viewer=0;
   $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#menuBtn').classList.remove('hidden');
@@ -1314,6 +1456,16 @@ function slotHTML(lab,c){
   if(!c) return `<div class="slot"><div class="sl">${lab}</div>${tr('空','Empty')}</div>`;
   return `<div class="slot full" title="${esc(cName(c.id)+'\n'+cText(c.id))}"><div class="sl">${lab}</div>${esc(cName(c.id))}</div>`;
 }
+function benchHTML(p,isBottom){
+  if(!G.team) return '';
+  const canAct = isBottom && !p.ai && G.cur===p.i && !G.over && !busy && !pending && !(MODE==='online'&&p.i!==myIdx());
+  const b=p.bench.map((h,k)=>{ const chk=retreatCheck(G,p,k);
+    const tip=(EN()?h.nameEn:h.name)+` · ${h.hp}/${h.maxHp}`+(Object.keys(h.st).length?'\n'+Object.keys(h.st).map(stN).join(', '):'')+'\n'+(chk.ok?tr(`点击撤退换上（${retreatCost(p.hero)} 点）`,`Click to retreat and switch (${retreatCost(p.hero)} AP)`):(canAct&&chk.why?'✗ '+chk.why:tr('后备','Bench')));
+    const inner=`<b>${esc(hChar(h.hero))}</b> ${esc(hName(h.hero))} <span class="mhp"><i style="width:${h.hp/h.maxHp*100}%"></i></span> ${h.hp}`;
+    return canAct?`<button class="bh" data-retreat="${k}" ${chk.ok?'':'disabled'} title="${esc(tip)}">${inner}</button>`:`<span class="bh" title="${esc(tip)}">${inner}</span>`; });
+  const f=p.fallen.map(h=>`<span class="bh dead" title="${esc(tr('已被击倒','Knocked out'))}">✝ ${esc(hName(h.hero))}</span>`);
+  return `<div class="bench"><span style="font-size:11.5px;color:var(--dim);align-self:center">${tr('后备','Bench')} · ${tr(`撤退 ${retreatCost(p.hero)} 点`,`retreat ${retreatCost(p.hero)} AP`)}</span>${b.join('')}${f.join('')}</div>`;
+}
 function zoneHTML(p,isBottom){
   const H=HEROES[p.hero];
   const active=G.cur===p.i&&!G.over;
@@ -1339,6 +1491,7 @@ function zoneHTML(p,isBottom){
       <div class="ap" title="${esc(tr(`行动点：每回合恢复 ${AP_REC}，最多存 ${AP_MAX}`,`Action points: +${AP_REC} per turn, up to ${AP_MAX} stored`))}">${tr('行动点','AP')} ${Array.from({length:AP_MAX},(_,k)=>`<i class="${k<(p.ap||0)?'on':''}"></i>`).join('')} ${p.ap||0}/${AP_MAX}</div>
       <div class="badges">${badgesHTML(p)}</div>
       <div class="skills">${sk.join('')}</div>
+      ${benchHTML(p,isBottom)}
     </div></div>
     <div class="side2">
       <div class="slots">${slots}</div>
@@ -1372,6 +1525,7 @@ function render(){
   if(atBottom) Lg.scrollTop=Lg.scrollHeight;
   document.querySelectorAll('#hand .card').forEach(el=>{ el.onclick=()=>{ if(!el.classList.contains('off')) humanPlay(+el.dataset.uid); }; });
   document.querySelectorAll('[data-skill]').forEach(el=>{ el.onclick=()=>humanSkill(el.dataset.skill); });
+  document.querySelectorAll('[data-retreat]').forEach(el=>{ el.onclick=()=>humanRetreat(+el.dataset.retreat); });
   document.querySelectorAll('[data-pile]').forEach(el=>{ el.onclick=()=>showPile(+el.dataset.pi, el.dataset.pile); });
 }
 
@@ -1418,6 +1572,8 @@ async function flush(){
       case 'buff': floatAt(e.pi,nm(e.text,LANG),'sk'); await sleep(200); break;
       case 'skill': floatAt(e.pi,nm(e.name,LANG),'sk'); await sleep(300); break;
       case 'setcard': floatAt(e.pi,tr('盖牌','Set'),'sk'); await sleep(200); break;
+      case 'ko': if(!fast){ banner(tr('击倒！','Knockout!'),'#ff9da0'); await sleep(700); } break;
+      case 'switch': shownHp[e.pi]=e.hp; render(); floatAt(e.pi,tr('上场','In'),'sk'); await sleep(fast?0:450); break;
       case 'react': { floatAt(e.pi,tr('反应！','Reaction!'),'crit'); if(!fast){ const st=$('#stage'); st.innerHTML=cardHTML({id:e.id},'big'); await sleep(800); st.innerHTML=''; } break; }
       case 'play': {
         if(fast) break;
@@ -1468,14 +1624,14 @@ $('#joinBtn').onclick=async()=>{
   try{ await loadPeer(); }catch(e){ netStatus(tr('联机组件加载失败（需要能访问 unpkg.com）','Could not load the networking library (needs unpkg.com)')); return; }
   PEER=new Peer(); PEER.on('error',netErr);
   PEER.on('open',()=>{ const conn=PEER.connect('riftofages-'+code,{reliable:true});
-    conn.on('open',()=>{ attachNet('guest',m=>conn.send(m),()=>conn.close()); conn.on('data',netReceive); conn.on('close',onNetLost); netSend({t:'hello',hero:resolvePick(pick[0])}); netStatus(tr('已连接，等房主开始…','Connected. Waiting for the host…')); });
+    conn.on('open',()=>{ attachNet('guest',m=>conn.send(m),()=>conn.close()); conn.on('data',netReceive); conn.on('close',onNetLost); netSend({t:'hello',hero:resolvePick(pick[0]),heroes:fillTeam(pickT[0])}); netStatus(tr('已连接，等房主开始…','Connected. Waiting for the host…')); });
   });
 };
 const resolvePick = h => h==='random'?HERO_KEYS[Math.floor(Math.random()*HERO_KEYS.length)]:h;
 function pushState(evs){ netSend({t:'state',G:{...G,events:[]},evs}); }
 function startOnline(){
   const [h0,h1]=onlineHeroes;
-  G=newGame(h0,h1,false,false,{names:['房主 · '+HEROES[h0].name,'客人 · '+HEROES[h1].name],namesEn:['Host · '+HEROES[h0].en.name,'Guest · '+HEROES[h1].en.name]});
+  G=newGame(h0,h1,false,false,{prefix:['房主 · ','客人 · '],prefixEn:['Host · ','Guest · ']});
   shownHp=G.p.map(p=>p.hp); viewer=0; showGameScreen();
   pushState(G.events.slice());
   (async()=>{ busy=true; await flush(); busy=false; afterTurnChange(true); })();
@@ -1483,32 +1639,69 @@ function startOnline(){
 function showGameScreen(){ document.querySelectorAll('.result').forEach(x=>x.remove()); $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#menuBtn').classList.remove('hidden'); $('#log').innerHTML=''; render(); }
 async function handleNet(o){
   if(!o||typeof o!=='object') return;
-  if(o.t==='hello' && ROLE==='host'){ onlineHeroes=[resolvePick(pick[0]), HERO_KEYS.includes(o.hero)?o.hero:'gilgamesh']; startOnline(); return; }
+  if(o.t==='hello' && ROLE==='host'){
+    if(FMT==='3v3'){ const g=Array.isArray(o.heroes)?o.heroes.filter((h,k,a)=>HERO_KEYS.includes(h)&&a.indexOf(h)===k):[]; onlineHeroes=[fillTeam(pickT[0]),fillTeam(g)]; }
+    else onlineHeroes=[resolvePick(pick[0]), HERO_KEYS.includes(o.hero)?o.hero:'gilgamesh'];
+    startOnline(); return; }
   if(o.t==='state' && ROLE==='guest'){
     const fresh=!G || o.G.turnNo<G.turnNo || $('#game').classList.contains('hidden');
     G=o.G; G.events=o.evs||[]; viewer=1; pending=false;
     if(fresh){ shownHp=G.p.map(p=>p.hp); showGameScreen(); }
     if(!G.over) document.querySelectorAll('.result').forEach(x=>x.remove());
     busy=true; await flush(); busy=false; render();
-    if(G.over) showResult();
+    if(G.over) showResult(); else await resolvePromotions();
     return;
   }
+  if(o.t==='act' && ROLE==='host' && G && !G.over && o.a && o.a.k==='promote'){
+    const ok=G.promote.includes(1)&&promote(G,G.p[1],o.a.idx); pushState(G.events.slice());
+    if(ok){ busy=true; await flush(); busy=false; await resolvePromotions(); if(G.over) showResult(); else if(!busy) afterTurnChange(); }
+    return; }
   if(o.t==='act' && ROLE==='host' && G && !G.over && G.cur===1){
     const p=G.p[1], a=o.a||{}; let ok=false;
     if(a.k==='end'){ if(canEndTurn(G,p).ok){ endTurn(G); ok=true; } }
-    else if(a.k==='play'||a.k==='skill') ok=doAction(G,p,a);
+    else if(a.k==='play'||a.k==='skill'||a.k==='retreat') ok=doAction(G,p,a);
     pushState(G.events.slice());   // 无效操作也回传当前局面，客人端解除等待
-    if(ok){ busy=true; await flush(); busy=false; if(G.over) showResult(); else afterTurnChange(); }
+    if(ok){ busy=true; await flush(); busy=false; await resolvePromotions(); if(G.over) showResult(); else afterTurnChange(); }
     return;
   }
   if(o.t==='again' && ROLE==='host' && G && G.over){ startOnline(); }
 }
 
 // ---------- flow ----------
+// 3v3：出战英雄被击倒后选下一个上场（AI 自动选；联机时各自在自己的设备上选）
+let promoting=false;
+async function resolvePromotions(){
+  if(!G||promoting) return;
+  promoting=true;
+  try{
+    while(G&&!G.over&&G.promote&&G.promote.length){
+      const pi=G.promote[0], q=G.p[pi];
+      if(q.ai){ promote(G,q,aiPromoteIdx(q)); if(isHost()) pushState(G.events.slice()); await flush(); continue; }
+      if(MODE==='online'&&pi!==myIdx()) break;
+      const idx=await chooseHero(q);
+      if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'promote',idx}}); break; }
+      promote(G,q,idx); if(isHost()) pushState(G.events.slice()); await flush();
+    }
+  } finally { promoting=false; }
+  render();
+}
+function chooseHero(q){
+  return new Promise(res=>{
+    const o=modal(`<h3>${esc(tr(`${dn(q)} 被击倒了。选下一个出战英雄`,`${dn(q)} was knocked out. Choose the next hero`))}</h3><div class="bench" style="gap:10px">${q.bench.map((h,k)=>`<button class="bh" data-k="${k}" style="padding:8px 12px;font-size:13px">${portrait(h.hero)}<div><b>${esc(EN()?h.nameEn:h.name)}</b><br>${h.hp} / ${h.maxHp} ${tr('血','HP')}${Object.keys(h.st).length?' · '+Object.keys(h.st).map(stN).join('、'):''}</div></button>`).join('')}</div>`);
+    o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ o.remove(); res(+b.dataset.k); });
+  });
+}
+async function humanRetreat(idx){
+  if(busy||pending||!G) return; const p=G.p[G.cur]; if(p.ai||!retreatCheck(G,p,idx).ok) return;
+  if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'retreat',idx}}); return; }
+  busy=true; retreat(G,p,idx); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; await resolvePromotions(); render();
+  if(G.over) showResult();
+}
 async function afterTurnChange(initial=false){
   if(!G) return;
   render();
   if(G.over){ showResult(); return; }
+  await resolvePromotions(); if(!G||G.over){ if(G) showResult(); return; }
   const p=G.p[G.cur];
   if(p.ai){ await aiTurnAnimated(); return; }
   if(MODE==='hot'){
@@ -1523,10 +1716,11 @@ async function aiTurnAnimated(){
   while(G===myG && !G.over && guard++<100){
     const a=aiAct(G,p); if(!a) break;
     if(!doAction(G,p,a)) break;
-    await flush(); await sleep(380);
+    await flush(); busy=false; await resolvePromotions(); busy=true; await sleep(380);
   }
   if(G!==myG) return;
-  if(!G.over){ await sleep(300); if(G!==myG) return; endTurn(G); await flush(); }
+  busy=false; await resolvePromotions(); busy=true;
+  if(!G.over&&!G.promote.length){ await sleep(300); if(G!==myG) return; endTurn(G); await flush(); }
   if(G!==myG) return;
   busy=false;
   afterTurnChange();
@@ -1547,7 +1741,7 @@ async function humanPlay(uid){
   if(c.id==='insight'&&cardCheck(G,p,c).ok){ const top=p.deck.slice(0,4); const n=Math.min(2,top.length);
     const pk=await chooseCards({title:tr(`博学：牌库顶 ${top.length} 张，选 ${n} 张拿到手上（其余放牌库底）`,`Insight: top ${top.length} of your deck. Take ${n}; the rest go to the bottom`),cards:top,n}); if(!pk) return; prm={picks:pk}; }
   if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'play',uid,prm}}); return; }
-  busy=true; playCard(G,p,uid,prm); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; render();
+  busy=true; playCard(G,p,uid,prm); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; await resolvePromotions(); render();
   if(G.over) showResult();
 }
 async function humanSkill(id){
@@ -1565,7 +1759,7 @@ async function humanSkill(id){
     }
   }
   if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'skill',id,prm}}); return; }
-  busy=true; useSkill(G,p,id,prm); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; render();
+  busy=true; useSkill(G,p,id,prm); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; await resolvePromotions(); render();
   if(G.over) showResult();
 }
 $('#endBtn').onclick=async()=>{
@@ -1625,6 +1819,7 @@ $('#rulesBtn').onclick=()=>{
   <h4>状态</h4>控制类没写时长默认 1 回合，覆盖受害者接下来的自己回合。中毒每层 10/回合，最多 6 层，3 回合。施加在自己回合时，当前回合不算。
   <h4>元素连携（v0.4）</h4>火、水、冰、雷四种元素。带元素的牌和技能命中后，先看敌方身上的状态能不能连携：<table><tr><th>敌方状态</th><th>被击中</th><th>连携</th></tr><tr><td>潮湿</td><td>雷</td><td>感电：麻痹 1 回合</td></tr><tr><td>潮湿</td><td>冰</td><td>冻结：冰冻 1 回合</td></tr><tr><td>冰冻</td><td>雷</td><td>碎裂：+30 伤害，解除冰冻</td></tr><tr><td>冰冻</td><td>火</td><td>蒸汽：+20 伤害，解除冰冻，变潮湿</td></tr><tr><td>中毒</td><td>火</td><td>毒爆：10 × 中毒层数 伤害，解除中毒</td></tr><tr><td>燃烧</td><td>水</td><td>熄灭：解除燃烧，变潮湿</td></tr></table>没有连携时：火→燃烧 2 回合（每回合开始 10 伤害；敌方潮湿时火被浇灭，什么都不发生），水→潮湿 2 回合，冰和雷没有额外效果。英雄：索尔=雷，波瑞阿斯=冰，哈皮=水，炎帝的炎帝之火=火。
   <h4>反应牌（v0.4）</h4>在自己回合花 1 点把反应牌<b>盖放</b>（对手看不到是什么），最多盖 2 张。到了<b>对手回合</b>，满足牌上写的条件、而且你存的行动点够付触发费时，它<b>自动触发</b>（每个事件最多触发 1 张）。所以留着行动点不花也有用：可以用来在对手回合触发反应牌，代价是下回合可用的点数变少。麻痹这类不能用行动牌的状态，也不能触发反应牌。手坑（镜盾）不用盖，留在手里自动触发。每个英雄的专属牌里有 1 张是反应牌。
+  <h4>3v3（v0.4）</h4>每边 3 个不同的英雄：1 个出战，2 个在后备。卡组 50 张由三人的预设卡组合成；专属牌和带英雄名的装备只有那个英雄在场上时能用。只有出战英雄能被攻击、能用主动技能和被动技能。后备英雄的状态冻结（不结算、不减回合）。<b>撤退</b>：每回合 1 次，花行动点（吉尔伽美什、阿努比斯、奥西里斯 2 点，其他 1 点），和一个后备英雄交换；撤退时解除减速、受限，其余状态保留。定身、冰冻、麻痹、压制、封印、放逐时不能撤退。装备跟着英雄走。出战英雄被击倒：装备进弃牌堆，选一个后备英雄上场（不花点）。对方三个英雄全部被击倒就赢。3v3 的血量约是 1v1 的一半，而且单独平衡过。护主、陷坑两张反应牌是给 3v3 用的。
   <h4>过牌和检索（v0.4）</h4>博学、重整（决意）；背包、侦察、整备、召集（行动）。元素牌、侦察、整备、召集每种最多 2 张，背包最多 4 张。`;
   const en=`<h3>Rules summary (v0.4)</h3>
   <h4>Decks and setup</h4>Your hero is kept separate; the deck is the other 50 cards, which may include your hero's signature cards (up to 2 of each). <b>Action points (AP)</b>: +4 at the start of each turn, up to 6 stored; cards and active skills cost AP (the number on the card's corner); Resolve cards cost 0. Roll for first player; the first player cannot attack or play Resolve cards on turn 1. Start with 6 cards, draw 2 at the start of each of your turns. No hand limit. Drawing from an empty deck deals damage equal to your max HP (cannot be reduced).
@@ -1636,6 +1831,7 @@ $('#rulesBtn').onclick=()=>{
   <h4>Statuses</h4>Control statuses without a stated duration last 1 round, covering the victim's next turn. Poison: 10 per layer per round, max 6 layers, 3 rounds. A status applied during its target's own turn does not count that turn.
   <h4>Element combos (v0.4)</h4>Four elements: Fire, Water, Ice, Thunder. When a card or skill with an element hits, check the enemy's statuses for a combo first:<table><tr><th>Enemy is</th><th>Hit by</th><th>Combo</th></tr><tr><td>Wet</td><td>Thunder</td><td>Shock: Paralyzed 1 round</td></tr><tr><td>Wet</td><td>Ice</td><td>Freeze: Frozen 1 round</td></tr><tr><td>Frozen</td><td>Thunder</td><td>Shatter: +30 damage, ends Frozen</td></tr><tr><td>Frozen</td><td>Fire</td><td>Steam: +20 damage, ends Frozen, becomes Wet</td></tr><tr><td>Poisoned</td><td>Fire</td><td>Toxic Blast: 10 × Poison layers damage, ends Poison</td></tr><tr><td>Burning</td><td>Water</td><td>Douse: ends Burning, becomes Wet</td></tr></table>With no combo: Fire → Burning for 2 rounds (10 damage at the start of each turn; on a Wet enemy the fire fizzles and nothing happens), Water → Wet for 2 rounds, Ice and Thunder do nothing extra. Heroes: Thor = Thunder, Boreas = Ice, Hapi = Water, Yan Emperor's Flame of Yan = Fire.
   <h4>Reaction cards (v0.4)</h4>On your turn, pay 1 AP to <b>Set</b> a reaction card face down (the enemy cannot see it); up to 2 at a time. On the <b>enemy's turn</b>, when its condition is met and you have stored enough AP for its trigger cost, it <b>triggers by itself</b> (at most 1 per event). So unspent AP is useful: it can pay for reactions on the enemy's turn, at the cost of fewer AP next turn. Statuses that block action cards (such as Paralyzed) also block reactions. Hand traps (Mirror Shield) are not Set; they trigger from your hand. Each hero has 1 reaction among its signature cards.
+  <h4>3v3 (v0.4)</h4>Each side has 3 different heroes: 1 in play, 2 on the bench. The 50-card deck is merged from the three preset decks; signature cards and hero-named gear only work while that hero is in play. Only the hero in play can be attacked and can use active and passive skills. Benched heroes' statuses are frozen (no ticks, no countdown). <b>Retreat</b>: once per turn, pay AP (Gilgamesh, Anubis, Osiris 2; others 1) to swap with a benched hero; retreating removes Slowed and Restrained, other statuses stay. You cannot retreat while Rooted, Frozen, Paralyzed, Suppressed, Sealed or Banished. Gear stays with its hero. When the hero in play is knocked out, its gear goes to the discard and you choose a benched hero to step in (free). Knock out all 3 enemy heroes to win. 3v3 HP is about half of 1v1 and balanced separately. The Guardian and Pitfall reactions are meant for 3v3.
   <h4>Draw and search (v0.4)</h4>Insight, Reshuffle (Resolve); Backpack, Scout, Outfit, Rally (action). Element cards, Scout, Outfit and Rally: up to 2 of each; Backpack: up to 4.`;
   const o=modal(`<div class="rules">${EN()?en:zh}</div><div class="acts"><button id="cl">${tr('关闭','Close')}</button></div>`);
   o.querySelector('#cl').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); };
