@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift of Ages · 超时空对战 demo</title>
+<style>
+:root{--bg:#0d1016;--panel:#161b23;--panel2:#1e2430;--line:#2b3341;--text:#e7eaf0;--dim:#8b94a5;--red:#e5484d;--green:#46a758;--blue:#3e8ed0;--gold:#d6a832;--purple:#9b5de5;--teal:#12a594;--orange:#f08c2e}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1d2536,#0a0c11 70%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:14px;overflow:hidden}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){border-color:#4b5668;background:#283040}
+button:disabled{opacity:.38;cursor:not-allowed}
+button.primary{background:#2c5fd8;border-color:#3e70ea}
+button.primary:hover:not(:disabled){background:#3a6ce6}
+button.danger{background:#5a1f24;border-color:#7a2a31}
+select,input{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+.hidden{display:none!important}
+/* ---------- top bar ---------- */
+#bar{height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:rgba(13,16,22,.85)}
+#bar .logo{font-weight:700;letter-spacing:.5px}
+#bar .logo small{color:var(--dim);font-weight:400;margin-left:6px}
+#bar .sp{flex:1}
+#bar label{color:var(--dim);font-size:13px}
+/* ---------- setup ---------- */
+#setup{height:calc(100% - 44px);overflow:auto;padding:24px}
+#setup h2{margin:0 0 6px;font-size:20px}
+#setup .sub{color:var(--dim);margin-bottom:18px}
+.modes{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.modes button.on{background:#2c5fd8;border-color:#3e70ea}
+.pickrow{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.pickcol h3{margin:0 0 8px;font-size:15px;color:var(--dim)}
+.herogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.htile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;display:flex;gap:8px;align-items:center;transition:transform .12s,border-color .12s}
+.htile:hover{transform:translateY(-2px);border-color:#4b5668}
+.htile.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(214,168,50,.25)}
+.htile .pt{width:40px;height:40px;font-size:22px;border-radius:8px}
+.htile .nm{font-weight:600}
+.htile .hp{color:var(--dim);font-size:12px}
+.hdetail{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;font-size:13px;line-height:1.55}
+.hdetail b{color:var(--gold)}
+#startBtn{margin-top:16px;font-size:16px;padding:10px 28px}
+.rulebox{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.rulebox label{color:var(--dim);font-size:13px}
+.deckl{columns:2;font-size:12.5px;color:#c9d0db;margin-top:6px}
+/* ---------- portraits ---------- */
+.pt{display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);flex:none}
+.civ-egypt{background:linear-gradient(135deg,#c79a2b,#1f4f8a)}
+.civ-meso{background:linear-gradient(135deg,#a06a2c,#3b2a1a)}
+.civ-greek{background:linear-gradient(135deg,#4f7fc9,#d9e2f2 140%)}
+.civ-norse{background:linear-gradient(135deg,#5a6b8c,#1d2433)}
+.civ-china{background:linear-gradient(135deg,#c0392b,#5c1010)}
+/* ---------- game ---------- */
+#game{height:calc(100% - 44px);display:grid;grid-template-columns:1fr 360px}
+#board{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+#side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:rgba(13,16,22,.6)}
+#side .head{padding:8px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;color:var(--dim)}
+#log{flex:1;overflow:auto;padding:8px 12px;font-size:12.5px;line-height:1.55}
+#log div{padding:1px 0}
+#log .turn{color:#fff;font-weight:700;margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+#log .atk{color:#ff9b9e}
+#log .dmg{color:#f3a9ab}
+#log .heal{color:#7fd38f}
+#log .skill{color:var(--gold)}
+#log .play{color:#c9d1dd}
+#log .buff{color:#b9a3ff}
+#log .status{color:#d29bff}
+#log .dim{color:var(--dim)}
+#log .good{color:#66e0c2}
+#log .bad{color:#ff7b7b}
+#log .win{color:var(--gold);font-weight:700;font-size:14px}
+#log .sys{color:#9fc3ff}
+.zone{padding:10px 14px;display:flex;gap:14px;align-items:stretch}
+.zone.top{border-bottom:1px solid var(--line)}
+.zone.bottom{border-top:1px solid var(--line)}
+.zone.active .hero{box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(214,168,50,.18)}
+.hero{position:relative;display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;width:440px;flex:none;transition:transform .18s}
+.hero .pt{width:64px;height:64px;font-size:34px;border-radius:12px}
+.hinfo{flex:1;min-width:0}
+.hname{font-weight:700;font-size:15px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.hname .ttl{color:var(--dim);font-weight:400;font-size:11.5px}
+.hname .who{font-size:11px;padding:1px 6px;border-radius:4px;background:#2a3140;color:var(--dim);font-weight:500}
+.tags{color:var(--dim);font-size:11px;margin-top:1px}
+.hpbar{position:relative;height:18px;background:#2a1517;border-radius:9px;overflow:hidden;margin:6px 0 5px;border:1px solid #3a2326}
+.hpbar .ghost{position:absolute;inset:0 auto 0 0;background:#f3d36b;transition:width .9s ease .35s}
+.hpbar .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#2f9e55,#4cc76f);transition:width .3s ease}
+.hpbar .fill.low{background:linear-gradient(90deg,#c7422b,#e8743b)}
+.hpbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
+.badges{display:flex;flex-wrap:wrap;gap:4px;min-height:20px}
+.badge{font-size:11.5px;padding:1px 7px;border-radius:10px;border:1px solid;cursor:help;white-space:nowrap}
+.badge.neg{color:#ff9da0;border-color:#7a2a31;background:#2d1316}
+.badge.pos{color:#9fe3b0;border-color:#2a6a3c;background:#12251a}
+.badge.info{color:#9fc3ff;border-color:#2f4f7a;background:#121d2d}
+.badge.rev{color:#ffd27a;border-color:#7a5a20;background:#2a2010}
+.skills{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.skills button{padding:3px 9px;font-size:12.5px;border-color:#6b5520;background:#2a2312}
+.skills button:hover:not(:disabled){background:#3a3018}
+.skills .passive{font-size:12px;padding:3px 8px;border-radius:7px;border:1px dashed #4b5668;color:var(--dim);cursor:help}
+.side2{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.slots{display:flex;gap:6px}
+.slot{flex:1;min-width:0;border:1px dashed #3a4354;border-radius:8px;padding:5px 7px;font-size:12px;color:var(--dim);min-height:44px;cursor:help}
+.slot.full{border-style:solid;border-color:#6b5520;background:#211c10;color:#f1d58a}
+.slot .sl{font-size:10.5px;color:var(--dim)}
+.piles{display:flex;gap:6px;flex-wrap:wrap}
+.pile{font-size:12px;padding:3px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);cursor:pointer}
+.pile b{color:#fff}
+.pile.warn{border-color:#7a2a31;color:#ff9da0}
+.backs{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.back{width:20px;height:28px;border-radius:4px;background:repeating-linear-gradient(45deg,#2b3a5a,#2b3a5a 3px,#22304c 3px,#22304c 6px);border:1px solid #3c4e74}
+#mid{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:120px}
+#centerInfo{color:var(--dim);text-align:center;font-size:13px}
+#centerInfo .rnd{font-size:28px;font-weight:800;color:#fff;letter-spacing:1px}
+#stage{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:10px}
+#handWrap{padding:6px 14px 12px;display:flex;align-items:flex-end;gap:12px}
+#hand{display:flex;gap:6px;flex:1;overflow-x:auto;overflow-y:visible;padding-top:26px;min-height:170px;align-items:flex-end}
+#controls{display:flex;flex-direction:column;gap:6px;flex:none;width:130px}
+#endBtn{padding:12px 10px;font-size:15px;font-weight:700}
+#turnNote{font-size:12px;color:var(--dim);text-align:center;min-height:16px}
+/* ---------- cards ---------- */
+.card{position:relative;width:112px;height:150px;flex:none;border-radius:10px;padding:7px 8px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;transition:transform .15s,box-shadow .15s;display:flex;flex-direction:column;user-select:none;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--kc,#666)}
+.card .cn{font-weight:700;font-size:14px;margin-top:2px}
+.card .ct{font-size:10.5px;color:var(--dim);margin-bottom:4px}
+.card .cx{font-size:11px;line-height:1.4;color:#c9d0db;overflow:hidden}
+.card:hover{transform:translateY(-22px) scale(1.32);z-index:20;box-shadow:0 14px 30px rgba(0,0,0,.6)}
+.card.off{opacity:.45;cursor:not-allowed}
+.card.off:hover{transform:translateY(-22px) scale(1.32)}
+.card .why{position:absolute;left:4px;right:4px;bottom:4px;font-size:9.5px;color:#ff9da0;background:rgba(20,8,10,.85);border-radius:4px;padding:1px 3px;display:none}
+.card.off:hover .why{display:block}
+.k-atk{--kc:var(--red)}.k-heal{--kc:var(--green)}.k-def{--kc:var(--blue)}.k-poison{--kc:#7bc043}.k-special{--kc:#e0e0e0}.k-equip{--kc:var(--gold)}.k-dec{--kc:var(--purple)}
+.card.big{width:150px;height:200px;cursor:default}
+.card.big:hover{transform:none}
+.card.big .cn{font-size:18px}.card.big .cx{font-size:12.5px}
+.card.mini{width:96px;height:128px}
+.card.mini:hover{transform:scale(1.15)}
+.card.sel{outline:2px solid var(--gold);transform:translateY(-8px)}
+/* ---------- fx ---------- */
+.float{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-weight:900;font-size:26px;pointer-events:none;animation:floatUp 1.25s ease-out forwards;text-shadow:0 2px 6px #000;white-space:nowrap;z-index:30}
+.float.dmg{color:#ff5a5f}.float.heal{color:#5ee08a}.float.st{color:#d29bff;font-size:17px}.float.sk{color:var(--gold);font-size:17px}.float.crit{color:#ffde59;font-size:34px}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.lunge-up{animation:lungeUp .3s}.lunge-down{animation:lungeDown .3s}
+@keyframes lungeUp{50%{transform:translateY(-18px)}}
+@keyframes lungeDown{50%{transform:translateY(18px)}}
+.bigshake{animation:bigshake .45s}
+@keyframes bigshake{0%,100%{transform:translate(0,0)}15%{transform:translate(-10px,4px)}30%{transform:translate(9px,-5px)}45%{transform:translate(-7px,3px)}60%{transform:translate(6px,-2px)}80%{transform:translate(-3px,1px)}}
+#flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,222,89,.35),transparent 60%);opacity:0;z-index:40}
+#flash.on{animation:flash .5s}
+@keyframes flash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.dicebox{display:flex;flex-direction:column;align-items:center;gap:8px;animation:pop .2s ease-out}
+.dicebox .dl{font-size:13px;color:#fff;background:rgba(0,0,0,.55);padding:2px 10px;border-radius:10px}
+.dicebox .res{font-size:13px;font-weight:700;padding:2px 10px;border-radius:10px}
+.dicebox .res.ok{background:#1f5a33;color:#b8f5c8}.dicebox .res.no{background:#4a1d21;color:#ffb3b6}
+.dice{display:flex;gap:10px}
+.die{width:58px;height:58px;border-radius:12px;background:#f4f1ea;box-shadow:inset 0 -4px 0 #cfc8b8,0 6px 16px rgba(0,0,0,.5);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px}
+.die.roll{animation:roll .5s ease-out}
+@keyframes roll{0%{transform:rotate(-200deg) scale(.4)}70%{transform:rotate(20deg) scale(1.1)}100%{transform:rotate(0) scale(1)}}
+.pip{width:10px;height:10px;border-radius:50%;background:#1b1b1b;align-self:center;justify-self:center}
+.die.six-hit .pip{background:#c0392b}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.banner{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;letter-spacing:2px;padding:10px 40px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.75),transparent);white-space:nowrap;animation:banner 1s ease-out forwards;pointer-events:none;z-index:35}
+@keyframes banner{0%{opacity:0;letter-spacing:12px}25%{opacity:1;letter-spacing:2px}80%{opacity:1}100%{opacity:0}}
+/* ---------- modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(5,7,10,.78);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:min(920px,94vw);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h3{margin:0 0 10px}
+.modal .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.modal .cards{display:flex;flex-wrap:wrap;gap:8px;padding:14px 4px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.pass{text-align:center;padding:30px 50px}
+.pass .big{font-size:26px;font-weight:800;margin-bottom:8px}
+.rules{font-size:13.5px;line-height:1.65;max-width:760px}
+.rules h4{margin:14px 0 4px;color:var(--gold)}
+.rules table{border-collapse:collapse;margin:4px 0}
+.rules td,.rules th{border:1px solid var(--line);padding:3px 8px;text-align:left}
+table.sim{border-collapse:collapse;font-size:12px;margin-top:8px}
+table.sim td,table.sim th{border:1px solid var(--line);padding:3px 6px;text-align:center;white-space:nowrap}
+table.sim th{background:var(--panel2)}
+.progress{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;width:100%;margin:8px 0}
+.progress div{height:100%;background:var(--blue);width:0;transition:width .1s}
+.result{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,7,10,.6);z-index:50}
+.result .box{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:24px 40px;text-align:center}
+.result .box .t{font-size:30px;font-weight:900;color:var(--gold);margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="logo">Rift of Ages<small id="ruleTag">超时空对战 · demo</small></div>
+  <div class="sp"></div>
+  <label>速度 <select id="speedSel"><option value="0.5">慢</option><option value="1" selected>正常</option><option value="2">快</option><option value="99">瞬间</option></select></label>
+  <button id="rulesBtn">规则</button>
+  <button id="simBtn">平衡测试</button>
+  <button id="menuBtn" class="hidden">返回选人</button>
+</div>
+
+<div id="setup">
+  <h2>选择模式和英雄</h2>
+  <div class="sub">1v1。卡组按英雄自动生成 50 张（英雄单独放）。悬停英雄或卡牌可以看完整效果。</div>
+  <div class="modes" id="modes">
+    <button data-m="ai" class="on">你 vs AI</button>
+    <button data-m="hot">双人同屏（轮流传设备）</button>
+    <button data-m="watch">AI vs AI 观战</button>
+  </div>
+  <div class="pickrow">
+    <div class="pickcol"><h3 id="lab0">你（P1）</h3><div class="herogrid" id="grid0"></div><div class="hdetail" id="det0"></div></div>
+    <div class="pickcol"><h3 id="lab1">对手（AI）</h3><div class="herogrid" id="grid1"></div><div class="hdetail" id="det1"></div></div>
+  </div>
+  <div class="rulebox">
+    <b>规则</b>
+    <label>预设 <select id="preset"><option value="rec" selected>v0.2 平衡版（血量×2，每回合 ≤1 张雷霆一击，平衡数值）</option><option value="orig">原版 v0.1（血量×1，出牌不限，原数值）</option><option value="custom">自定义</option></select></label>
+    <label>血量 <select id="rHp"><option value="1">×1</option><option value="2">×2</option></select></label>
+    <label>每回合【攻击】牌 <select id="rAtk"><option value="inf">不限</option><option value="2">最多 2 张</option></select></label>
+    <label>每回合雷霆一击 <select id="rTh"><option value="inf">不限</option><option value="1">最多 1 张</option></select></label>
+    <label>数值 <select id="rNums"><option value="bal">v0.2 平衡</option><option value="orig">原设计</option></select></label>
+    <label>卡组 <select id="rDeck"><option value="opt">AI 优化</option><option value="base">基础</option></select></label>
+    <span id="deckNote" style="color:var(--dim);font-size:12px"></span>
+  </div>
+  <button id="startBtn" class="primary">开始对战</button>
+</div>
+
+<div id="game" class="hidden">
+  <div id="board">
+    <div class="zone top" id="zoneTop"></div>
+    <div id="mid"><div id="centerInfo"></div><div id="stage"></div></div>
+    <div class="zone bottom" id="zoneBot"></div>
+    <div id="handWrap">
+      <div id="hand"></div>
+      <div id="controls">
+        <button id="endBtn" class="primary">结束回合</button>
+        <div id="turnNote"></div>
+      </div>
+    </div>
+    <div id="flash"></div>
+  </div>
+  <div id="side">
+    <div class="head"><span>战斗记录（伤害算式都在这里）</span><button id="copyLog" style="padding:2px 8px;font-size:12px">复制</button></div>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+// ENGINE START ==============================================================
+'use strict';
+let RAND = Math.random;
+const d6 = () => 1 + Math.floor(RAND() * 6);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(RAND()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const MAX_ROUNDS = 60;
+let HP_MUL = 2;
+// 可调的平衡规则（实验用）：每回合【攻击】牌上限、每回合雷霆一击上限、卡组里雷霆一击张数上限
+const RULES = {atkPerTurn:Infinity, thunderPerTurn:1, thunderCopies:Infinity};
+// 英雄微调（实验用，默认 = 原设计）
+const TW = {stormFaces:[4], stormCost:2, northFaces:[2,4], horusRevCap:Infinity, horusRevPerHit:1, holyDmg:10, chaosDoubles:false, chaosDmg:10, envyGap:50,
+  duatEvery:2, duatCards:1, medeaPoisonLayers:1, skillRevenge:true, treasuryN:5, shennong:10, harvest:5, floodDmg:20, feedDmg:20, styx:10, heel:20,
+  eaBonus:20, skycutter:10, staff:20, eye:15, mjolnir:10, robe:10, papyrus:5, arrowHeal:20, wasMin:25, hp:{}};
+
+const STATUS = {
+  '减速':{kind:'ctrl',block:['action']},
+  '受限':{kind:'ctrl',block:['action','equip']},
+  '麻痹':{kind:'ctrl',block:['action','equip','decision']},
+  '定身':{kind:'ctrl',block:['skill','action']},
+  '冰冻':{kind:'ctrl',block:['skill','action','equip']},
+  '压制':{kind:'ctrl',block:['skill','action','equip','decision']},
+  '封印':{kind:'ctrl',block:['skill','eqskill','action','equip','decision']},
+  '放逐':{kind:'ctrl',block:['skill','passive','eqskill','action','equip','decision']},
+  '中毒':{kind:'dot',block:[]},
+};
+const BLOCK_NAME = {action:'行动牌',equip:'装备牌',decision:'决意牌',skill:'主动技能',eqskill:'装备技能',passive:'被动技能'};
+function statusDesc(n){
+  const S=STATUS[n]; if(!S) return '';
+  if(n==='中毒') return '每层每回合 10 伤害，在受害者回合开始时结算。最多 6 层。';
+  return '不能用：'+S.block.map(b=>BLOCK_NAME[b]).join('、');
+}
+
+const HEROES = {
+  gilgamesh:{name:'吉尔伽美什',title:'',char:'吉',civ:'meso',hp:200,tags:['人形','半神','人类','美索不达米亚','巴比伦','神性'],
+    skills:[{id:'treasury',name:'王之宝库',kind:'active',per:1,text:'每回合 1 次。翻开弃牌堆顶 5 张，其中的【攻击】牌洗回牌库，其余放回弃牌堆。'}]},
+  yandi:{name:'炎帝',title:'',char:'炎',civ:'china',hp:230,tags:['人形','人类','神明','神性'],
+    skills:[{id:'shennong',name:'神农尝百草',kind:'passive',text:'【草药】牌额外回复 10。'},
+            {id:'duanchang',name:'断肠草',kind:'passive',text:'缺点：中毒时，每回合额外损失 中毒层数×10 血量。'}]},
+  achilles:{name:'阿喀琉斯',title:'',char:'阿',civ:'greek',hp:250,tags:['半神','人类','人形','神性'],
+    skills:[{id:'styx',name:'冥河的庇佑',kind:'passive',text:'受到的攻击伤害 -10。'},
+            {id:'heel',name:'阿喀琉斯之踵',kind:'passive',text:'缺点：被暴击时额外受到 20 伤害。'}]},
+  thor:{name:'索尔',title:'',char:'雷',civ:'norse',hp:120,tags:['神明','神性','雷电'],
+    skills:[{id:'storm',name:'雷暴之神',kind:'active',per:4,text:'每回合最多 4 次。放逐 2 张手牌，敌方掷骰，掷出 4 则麻痹 1 回合。'}]},
+  boreas:{name:'波瑞阿斯',title:'',char:'风',civ:'greek',hp:90,tags:['神明','人形','神性','冰霜'],
+    skills:[{id:'north',name:'北风（原设计未命名）',kind:'active',per:2,must:true,text:'每回合必须发动 2 次。掷骰，2 或 4 则冰冻敌方 1 回合。'}]},
+  medea:{name:'美狄亚',title:'',char:'美',civ:'greek',hp:140,tags:['半神','人类','人形','神性'],
+    skills:[{id:'curse',name:'毒咒交换',kind:'active',per:99,text:'不限次。弃 1 张非毒药手牌，从牌库或弃牌堆随机拿 1 张毒药；然后洗牌库和弃牌堆。（卡组带 6 张毒药）'}]},
+  hapi:{name:'哈皮',title:'繁荣的象征·洪水之神',char:'哈',civ:'egypt',hp:170,tags:['古埃及','河','人形','神明','神性','水'],
+    skills:[{id:'flood',name:'泛滥季',kind:'active',per:1,text:'每回合 1 次。翻开牌库顶 3 张，若有行动牌，发起一次 20 点攻击（技能攻击，不暴击）；然后洗牌库。'},
+            {id:'harvest',name:'收获季',kind:'passive',text:'【回复】牌（草药、制药）额外回复 5。'}]},
+  horus:{name:'荷鲁斯',title:'秩序的代表·光明的宠儿',char:'荷',civ:'egypt',hp:230,tags:['古埃及','秩序','人形','神明','神性'],
+    skills:[{id:'holy',name:'圣光',kind:'active',per:1,text:'每回合 1 次。发起一次 10 点无法减免的攻击（会带上复仇）。'},
+            {id:'skyrev',name:'天空与复仇',kind:'passive',text:'每次被攻击，叠 1 层复仇（下次攻击 +10/层）。'}]},
+  set:{name:'赛特',title:'混乱与邪恶的化身·异族战争的主宰',char:'赛',civ:'egypt',hp:200,tags:['古埃及','混乱','人形','神明','神性'],
+    skills:[{id:'envy',name:'嫉妒',kind:'passive',text:'回合开始时，若对手血量与自己相差 >50，叠 1 层攻击后不清空的复仇；否则这些复仇全部消失。'},
+            {id:'chaos',name:'混沌之力',kind:'active',per:4,text:'每回合最多 4 次。掷 2 颗骰，和为 7 或点数相同，则对方扣除 10 血量（无法减免）。'}]},
+  anubis:{name:'阿努比斯',title:'冥界的看门人·亡灵的引导者',char:'冥',civ:'egypt',hp:230,tags:['古埃及','死亡','人形','神明','神性'],
+    skills:[{id:'feed',name:'称心喂兽',kind:'active',per:1,once:true,text:'需装备灵魂之秤，每局 1 次。所有玩家弃牌到最少的手牌数；共弃 >5 张则所有英雄受到 20 伤害。'}]},
+  osiris:{name:'奥西里斯',title:'最初的木乃伊·冥界之主',char:'奥',civ:'egypt',hp:190,tags:['古埃及','死亡','人形','神明','神性','杜阿特'],
+    skills:[{id:'duat',name:'杜阿特之主',kind:'passive',text:'每 2 回合（偶数回合开始时），从弃牌堆底拿 1 张洗回牌库。'}]},
+};
+const HERO_KEYS = Object.keys(HEROES);
+// ---- 数值版本 ----
+// orig = 原设计数值；bal = v0.2 平衡数值（血量×2 + 每回合 ≤1 张雷霆一击 下，用 AI 优化卡组互测调出来的）
+const cloneTW = o => Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Array.isArray(v)?[...v]:(v&&typeof v==='object'?{...v}:v)]));   // 保留 Infinity
+const TW_ORIG = cloneTW(TW);
+const HP_ORIG = Object.fromEntries(HERO_KEYS.map(h=>[h,HEROES[h].hp]));
+const BAL = {"eaBonus": 10, "stormFaces": [4, 5, 6], "stormCost": 1, "mjolnir": 20, "medeaPoisonLayers": 2, "chaosDoubles": false, "envyGap": 50};
+const BAL_HP = {"gilgamesh": 130, "yandi": 210, "achilles": 160, "thor": 330, "boreas": 190, "medea": 150, "hapi": 130, "horus": 120, "set": 130, "anubis": 190, "osiris": 190};
+let NUMS = 'bal';
+function setNums(v){
+  NUMS=v; for(const k in TW) delete TW[k]; Object.assign(TW, cloneTW(TW_ORIG));
+  if(v==='bal') Object.assign(TW, cloneTW(BAL));
+  HERO_KEYS.forEach(h=>HEROES[h].hp = v==='bal' ? BAL_HP[h] : HP_ORIG[h]);
+  const sk=(h,id)=>HEROES[h].skills.find(x=>x.id===id);
+  sk('thor','storm').text=`每回合最多 4 次。放逐 ${TW.stormCost} 张手牌，敌方掷骰，掷出 ${TW.stormFaces.join('/')} 则麻痹 1 回合。`;
+  sk('set','chaos').text=`每回合最多 4 次。掷 2 颗骰，和为 7${TW.chaosDoubles?' 或点数相同':''}，则对方扣除 ${TW.chaosDmg} 血量（无法减免）。`;
+  sk('set','envy').text=`回合开始时，若对手血量与自己相差 >${TW.envyGap}×血量倍数，叠 1 层攻击后不清空的复仇；否则这些复仇全部消失。`;
+  sk('medea','curse').text=`不限次。弃 1 张非毒药手牌，从牌库或弃牌堆随机拿 1 张毒药；然后洗牌库和弃牌堆。（卡组可带 6 张毒药${TW.medeaPoisonLayers>1?`；她的毒药判定成功一次叠 ${TW.medeaPoisonLayers} 层`:''}）`;
+  CARDS.ea.text=`【攻击】牌 +${TW.eaBonus}。装备技能·天地乖离·开辟之星（每局 1 次）：放逐弃牌堆所有【攻击】牌，每张造成 10 点无法减免的伤害。`;
+  CARDS.mjolnir.text=`【攻击】牌攻击麻痹的敌人时 +${TW.mjolnir}。`;
+}
+
+const CARDS = {
+  attack:{name:'攻击',type:'action',tags:['攻击'],val:5,text:'发起 20 点攻击。掷骰，6 点暴击 +20。'},
+  thunder:{name:'雷霆一击',type:'action',tags:['攻击'],val:6,text:'发起 50 点攻击，不能暴击。下回合不能抽牌。'},
+  defend:{name:'防御',type:'action',tags:[],val:2,text:'下一次受到的攻击 -10。多张叠加，一起用掉。'},
+  wall:{name:'铜墙铁壁',type:'action',tags:[],val:2,text:'直到你下回合开始，受到的每次攻击 -10。下回合不能抽牌。'},
+  herb:{name:'草药',type:'action',tags:['回复','草药'],val:2,text:'回复 10。'},
+  pharma:{name:'制药',type:'action',tags:['回复'],val:3,text:'回复 20。本回合和下回合草药 +10。'},
+  poison:{name:'毒药',type:'action',tags:['毒药'],val:3,text:'掷骰，1/3/6 则敌方中毒 1 层（最多 6 层，持续 3 回合）。'},
+  recall:{name:'归位',type:'action',tags:['特殊'],special:true,val:3,text:'弃 2 张手牌，从牌库或弃牌堆拿 1 张自己的专属武器；然后洗牌库和弃牌堆。'},
+  skycutter:{name:'天空切割者',type:'equip',slot:'1h',hero:'gilgamesh',tags:['剑'],text:'【攻击】牌 +10。'},
+  ea:{name:'乖离剑',type:'equip',slot:'2h',hero:'gilgamesh',tags:['剑'],text:'【攻击】牌 +20。装备技能·天地乖离·开辟之星（每局 1 次）：放逐弃牌堆所有【攻击】牌，每张造成 10 点无法减免的伤害。'},
+  tablet:{name:'天之高兮',type:'equip',slot:'gear',hero:'gilgamesh',tags:['泥板'],text:'由【美索不达米亚】【巴比伦】【神性】英雄装备时，每回合多抽 1 张。'},
+  arrow:{name:'剡木矢',type:'equip',slot:'1h',hero:'yandi',tags:['箭'],text:'使用【攻击】牌后回复 20。有负面状态时，草药改为：回复 20 + 解除所有负面状态 + 再回复 20。'},
+  robe:{name:'出征战袍',type:'equip',slot:'gear',hero:'achilles',tags:['袍'],text:'受到【攻击】牌的伤害 -10。'},
+  mjolnir:{name:'妙尔尼尔',type:'equip',slot:'1h',hero:'thor',tags:['锤'],text:'【攻击】牌攻击麻痹的敌人时 +10。'},
+  papyrus:{name:'纸莎草头环',type:'equip',slot:'gear',hero:'hapi',tags:['头环'],text:'受到的伤害 -5（扣除血量不算）。'},
+  eye:{name:'荷鲁斯之眼',type:'equip',slot:'gear',hero:'horus',tags:['眼'],text:'【攻击】牌对【神明】+15。'},
+  staff:{name:'扭曲之杖',type:'equip',slot:'2h',hero:'set',tags:['杖'],text:'【攻击】牌 +20。每次攻击后复仇 -1 层。'},
+  scale:{name:'灵魂之秤',type:'equip',slot:'gear',hero:'anubis',tags:['秤'],text:'装备后自己受限 2 回合。称心喂兽的发动条件。'},
+  was:{name:'沃斯权杖',type:'equip',slot:'1h',hero:null,tags:['杖'],text:'【攻击】牌加成后 ≥25 时无法减免。'},
+  restart:{name:'重新开始',type:'decision',tags:[],val:3,text:'弃掉全部手牌，从牌库顶抽 5 张。'},
+  prepare:{name:'准备行动',type:'decision',tags:[],val:3,text:'从牌库顶抽 2 张。'},
+  iron:{name:'钢铁意志',type:'decision',tags:[],val:3,text:'掷骰，2/4/5 则每种负面状态 -1 层；否则抽 1 张。'},
+  sustain:{name:'持续作战',type:'decision',tags:[],val:3,text:'弃牌堆最底下 5 张放到牌库最底下。'},
+  tenacity:{name:'坚毅',type:'decision',tags:[],val:3,text:'接下来 2 回合内，受到单次 ≥ 血量上限的伤害时保留 10 血，并把弃牌堆顶 2 张放到牌库底。'},
+};
+for(const k in CARDS){ if(CARDS[k].type==='equip' && CARDS[k].val==null) CARDS[k].val=4; }
+const SLOT_NAME = {'1h':'单手武器','2h':'双手武器',gear:'装备'};
+const isAtk = c => CARDS[c.id].tags.includes('攻击');
+
+const HERO_EQUIP = {
+  gilgamesh:['skycutter','skycutter','ea','tablet','tablet'], yandi:['arrow','arrow','was'],
+  achilles:['robe','robe','was','was'], thor:['mjolnir','mjolnir','was'], boreas:['was','was'],
+  medea:['was','was'], hapi:['papyrus','papyrus','was'], horus:['eye','eye','was','was'],
+  set:['staff','staff'], anubis:['scale','scale','was','was'], osiris:['was','was'],
+};
+// 卡组规则：英雄外 50 张；特殊 ≤5（每种 1）；决意 ≤10（每种 ≤2）；装备 ≤10（每种 ≤2）；行动 ≥1（不限）；毒药 1（美狄亚 6）
+const DECISIONS=['restart','prepare','iron','sustain','tenacity'];
+function baseComp(h){
+  const c={restart:1,prepare:2,iron:2,sustain:2,tenacity:2,poison:h==='medea'?6:1,thunder:4,defend:6,wall:2,herb:6,pharma:3};
+  HERO_EQUIP[h].forEach(id=>c[id]=(c[id]||0)+1);
+  if(HERO_EQUIP[h].some(id=>CARDS[id].hero===h && CARDS[id].slot!=='gear')) c.recall=1;
+  c.attack=50-Object.values(c).reduce((a,b)=>a+b,0);
+  return c;
+}
+function deckProblems(h,c){
+  const P=[]; const n=id=>c[id]||0;
+  const total=Object.values(c).reduce((a,b)=>a+b,0); if(total!==50) P.push(`总数 ${total}≠50`);
+  let dec=0, eq=0, sp=0, act=0;
+  for(const id in c){ const D=CARDS[id]; if(!D){P.push('未知卡 '+id);continue;} const k=c[id]; if(k<0) P.push(id+' <0');
+    if(D.type==='decision'){ dec+=k; if(k>2) P.push(D.name+' >2'); }
+    else if(D.type==='equip'){ eq+=k; if(k>2) P.push(D.name+' >2'); if(D.hero&&D.hero!==h&&k>0) P.push(D.name+' 不是专属英雄'); }
+    else { act+=k; if(D.special){ sp+=k; if(k>1) P.push(D.name+' >1'); } } }
+  if(dec>10) P.push('决意 >10'); if(eq>10) P.push('装备 >10'); if(sp>5) P.push('特殊 >5'); if(act<1) P.push('行动 <1');
+  if(n('poison')>(h==='medea'?6:1)) P.push('毒药超限');
+  if(n('thunder')>RULES.thunderCopies) P.push(`雷霆一击 >${RULES.thunderCopies}`);
+  return P;
+}
+let DECK_SET='opt';           // 'opt' = AI 优化卡组, 'base' = 基础卡组
+// AI 优化卡组：每套规则各跑一次 hill-climbing（每个英雄对全体英雄互测，3 轮），key = 血量倍数|攻击牌上限|雷霆一击上限
+const OPT_DECKS_DATA = {"2|inf|1":{"gilgamesh":{"pharma":14,"tablet":1,"attack":26,"restart":2,"prepare":2,"was":1,"recall":1,"herb":2,"skycutter":1},"yandi":{"thunder":12,"attack":15,"arrow":2,"pharma":8,"herb":3,"defend":3,"prepare":1,"restart":2,"recall":1,"poison":1,"was":2},"achilles":{"pharma":15,"robe":2,"attack":18,"thunder":3,"herb":7,"restart":2,"sustain":2,"prepare":1},"thor":{"pharma":7,"attack":25,"thunder":6,"mjolnir":2,"restart":2,"defend":4,"was":1,"sustain":1,"prepare":1,"recall":1},"boreas":{"attack":34,"thunder":7,"restart":1,"defend":5,"prepare":2,"was":1},"medea":{"herb":9,"attack":20,"pharma":3,"restart":2,"poison":6,"defend":3,"wall":4,"thunder":1,"prepare":1,"was":1},"hapi":{"pharma":7,"attack":28,"restart":2,"herb":7,"papyrus":2,"poison":1,"prepare":2,"sustain":1},"horus":{"thunder":4,"herb":6,"pharma":18,"attack":11,"defend":4,"was":1,"restart":2,"eye":1,"prepare":1,"poison":1,"sustain":1},"set":{"pharma":11,"attack":26,"prepare":2,"restart":2,"staff":2,"sustain":2,"poison":1,"defend":3,"herb":1},"anubis":{"pharma":3,"attack":38,"prepare":2,"restart":2,"defend":2,"herb":1,"was":2},"osiris":{"restart":2,"attack":41,"prepare":2,"defend":2,"poison":1,"herb":1,"was":1}}};
+const OPT_DECKS={};
+function rulesKey(){ const f=v=>v===Infinity?'inf':String(v); return `${HP_MUL}|${f(RULES.atkPerTurn)}|${f(RULES.thunderPerTurn)}`; }
+function hasOptDecks(){ return NUMS==='bal' && !!OPT_DECKS_DATA[rulesKey()]; }
+function deckComp(h){ const d=hasOptDecks()?OPT_DECKS_DATA[rulesKey()]:null; return (DECK_SET==='opt'&&d&&d[h])?d[h]:baseComp(h); }
+function buildDeck(h,comp){
+  const c=comp||deckComp(h); const d=[];
+  for(const id in c) for(let i=0;i<c[id];i++) d.push(id);
+  return d;
+}
+let UID = 1;
+function newGame(heroA, heroB, aiA, aiB, opt={}){
+  const G={p:[],cur:0,first:0,round:1,turnNo:0,events:[],logs:[],over:false,winner:null,cause:null,silent:!!opt.silent,hpMul:opt.hpMul||HP_MUL};
+  const names = opt.names || [HEROES[heroA].name, HEROES[heroB].name];
+  if(!opt.names && heroA===heroB){ names[0]+='（甲）'; names[1]+='（乙）'; }
+  [heroA,heroB].forEach((h,i)=>{
+    const H=HEROES[h];
+    const hp=Math.round((TW.hp[h]||H.hp)*G.hpMul);
+    G.p.push({i,hero:h,name:names[i],ai:[aiA,aiB][i],hp,maxHp:hp,
+      deck:shuffle(buildDeck(h,opt.comps&&opt.comps[i]).map(id=>({uid:UID++,id}))),hand:[],discard:[],exile:[],gear:null,weapons:[],
+      st:{},revenge:0,envy:0,def:0,wall:false,herbBoost:0,tenacity:0,skipDraw:false,uses:{},once:{},
+      decisionUsed:false,noAttack:false,noDecision:false,turns:0,_ai:{}});
+  });
+  let a,b; do{ a=d6(); b=d6(); }while(a===b);
+  G.first = a>b?0:1; G.cur=G.first;
+  ev(G,{t:'dice',vals:[a,b],label:`定先手：${G.p[0].name} ${a} : ${b} ${G.p[1].name}`,ok:null});
+  log(G,`掷骰定先手：${G.p[0].name} ${a} vs ${G.p[1].name} ${b} → ${G.p[G.first].name} 先手（第一回合不能攻击、不能用决意）`,'sys');
+  G.p.forEach(p=>{ for(let k=0;k<5;k++) p.hand.push(p.deck.shift()); });
+  startTurn(G);
+  return G;
+}
+function ev(G,e){ if(!G.silent) G.events.push(e); }
+function log(G,text,cls=''){ if(!G.silent) G.logs.push({text,cls}); }
+const opp = (G,p) => G.p[1-p.i];
+const countEq = (p,id) => (p.gear&&p.gear.id===id?1:0) + p.weapons.filter(w=>w.id===id).length;
+const has = (p,id) => countEq(p,id)>0;
+function blocked(p,cat){ for(const n in p.st){ if(STATUS[n] && STATUS[n].block.includes(cat)) return n; } return null; }
+const passiveOn = p => !blocked(p,'passive');
+const isNeg = n => STATUS[n] && (STATUS[n].kind==='ctrl'||STATUS[n].kind==='dot');
+const hasNeg = p => Object.keys(p.st).some(isNeg);
+const no = why => ({ok:false,why});
+const OK = {ok:true};
+
+function addStatus(G,p,name,dur,layers=1,cap=1){
+  const d = dur + (G.p[G.cur]===p ? 1 : 0);   // 施加在自己回合时，当前回合不算
+  const s = p.st[name];
+  if(s){ s.layers=Math.min(cap,s.layers+layers); s.dur=Math.max(s.dur,d); }
+  else p.st[name]={layers:Math.min(cap,layers),dur:d};
+  ev(G,{t:'status',pi:p.i,name});
+  log(G,`${p.name} 获得【${name}】${cap>1?` ×${p.st[name].layers}`:''}（剩 ${dur} 回合）`,'status');
+}
+function cleanse(G,p){
+  const ns=Object.keys(p.st).filter(isNeg); ns.forEach(n=>delete p.st[n]);
+  if(ns.length) log(G,`${p.name} 解除了 ${ns.map(n=>'【'+n+'】').join('')}`,'good');
+}
+function die(G,p,cause){
+  if(G.over) return;
+  G.over=true; G.winner=1-p.i; G.cause=String(cause).replace(/\s*[×\d\/]+$/,'');
+  log(G,`${p.name} 倒下了（${cause}）。${G.p[G.winner].name} 获胜！`,'win'); ev(G,{t:'over'});
+}
+function applyHp(G,p,amt,label){
+  if(G.over) return;
+  if(amt>0 && p.tenacity>0 && amt>=p.maxHp && p.hp-amt<=0){
+    p.hp=10; p.tenacity=0; const top=p.discard.splice(-2); p.deck.push(...top);
+    ev(G,{t:'dmg',pi:p.i,amt,hp:p.hp,saved:true});
+    log(G,`${p.name} 的【坚毅】触发：保留 10 血，弃牌堆顶 ${top.length} 张放到牌库底`,'good'); return;
+  }
+  p.hp=Math.max(0,p.hp-amt); ev(G,{t:'dmg',pi:p.i,amt,hp:p.hp});
+  if(p.hp<=0) die(G,p,label);
+}
+function heal(G,p,amt,label){
+  if(G.over) return;
+  const real=Math.max(0,Math.min(amt,p.maxHp-p.hp)); p.hp+=real;
+  ev(G,{t:'heal',pi:p.i,amt:real,hp:p.hp});
+  log(G,`${p.name}【${label}】回复 ${real}${real<amt?`（满血，浪费 ${amt-real}）`:''}`,'heal');
+}
+// kind: 'damage'（伤害，可被通用减免） | 'loss'（扣除血量，不能减免）
+function hit(G,t,amt,kind,label,unred=false){
+  if(G.over) return;
+  let a=amt, note='';
+  if(kind==='damage' && !unred && has(t,'papyrus')){ a=Math.max(0,a-TW.papyrus); note=`（头环 -${TW.papyrus}）`; }
+  if(unred) note='（无法减免）';
+  log(G,`${t.name} ${kind==='loss'?'扣除':'受到'} ${a} ${kind==='loss'?'血量':'伤害'}：${label}${note}`,'dmg');
+  applyHp(G,t,a,label);
+}
+function attack(G,src,tgt,o){
+  if(G.over) return;
+  let amt=o.base; const parts=[`${o.base}`];
+  if(o.card){
+    const b=(id,v,lab)=>{ const n=countEq(src,id); if(n){ amt+=v*n; parts.push(`+${v*n} ${lab}`); } };
+    b('skycutter',TW.skycutter,'天空切割者'); b('ea',TW.eaBonus,'乖离剑'); b('staff',TW.staff,'扭曲之杖');
+    if(HEROES[tgt.hero].tags.includes('神明')) b('eye',TW.eye,'荷鲁斯之眼');
+    if(tgt.st['麻痹']) b('mjolnir',TW.mjolnir,'妙尔尼尔');
+  }
+  if(o.card||TW.skillRevenge){ const rv=src.revenge+src.envy; if(rv){ amt+=rv*10; parts.push(`+${rv*10} 复仇`); }
+  src.revenge=0; }
+  let crit=false;
+  if(o.crit){
+    const d=d6(); const faces=src.st['斗志昂扬']?[1,3,6]:[6]; crit=faces.includes(d);
+    ev(G,{t:'dice',vals:[d],label:`${src.name} 暴击判定（6）`,ok:crit});
+    if(crit){ amt+=20; parts.push('+20 暴击');
+      if(tgt.hero==='achilles'&&passiveOn(tgt)){ amt+=TW.heel; parts.push(`+${TW.heel} 阿喀琉斯之踵`); } }
+  }
+  let unred=!!o.unreducible;
+  if(unred) parts.push('〔无法减免〕');
+  else if(o.card && has(src,'was') && amt>=TW.wasMin){ unred=true; parts.push(`〔沃斯权杖：≥${TW.wasMin} 无法减免〕`); }
+  if(!unred){
+    if(tgt.def){ amt-=tgt.def; parts.push(`-${tgt.def} 防御`); tgt.def=0; }
+    if(tgt.wall){ amt-=10; parts.push('-10 铜墙铁壁'); }
+    if(tgt.hero==='achilles'&&passiveOn(tgt)){ amt-=TW.styx; parts.push(`-${TW.styx} 冥河的庇佑`); }
+    if(o.card && has(tgt,'robe')){ amt-=TW.robe; parts.push(`-${TW.robe} 出征战袍`); }
+    if(has(tgt,'papyrus')){ amt-=TW.papyrus; parts.push(`-${TW.papyrus} 头环`); }
+  }
+  amt=Math.max(0,amt);
+  log(G,`${src.name} →【${o.label}】→ ${tgt.name}：${amt}${crit?' 暴击！':''}　＝ ${parts.join(' ')}`,'atk');
+  ev(G,{t:'attack',from:src.i,to:tgt.i,crit});
+  if(tgt.hero==='horus'&&passiveOn(tgt)&&tgt.revenge<TW.horusRevCap){ tgt.revenge=Math.min(TW.horusRevCap,tgt.revenge+TW.horusRevPerHit); log(G,`${tgt.name}【天空与复仇】复仇 → ${tgt.revenge} 层`,'buff'); }
+  applyHp(G,tgt,amt,o.label);
+  if(o.card && has(src,'staff') && src.envy>0){ src.envy--; log(G,`${src.name}【扭曲之杖】复仇 -1（剩 ${src.envy}）`,'buff'); }
+}
+function drawCards(G,p,n){
+  let got=0;
+  for(let k=0;k<n;k++){
+    if(G.over) return;
+    if(!p.deck.length){ log(G,`${p.name} 的牌库空了！`,'bad'); hit(G,p,p.maxHp,'damage','牌库耗尽',true); continue; }
+    p.hand.push(p.deck.shift()); got++;
+  }
+  if(got){ ev(G,{t:'draw',pi:p.i,n:got}); log(G,`${p.name} 抽 ${got} 张`,'dim'); }
+}
+const qualTablet = p => ['美索不达米亚','巴比伦','神性'].every(t=>HEROES[p.hero].tags.includes(t));
+
+function startTurn(G){
+  if(G.over) return;
+  const p=G.p[G.cur];
+  p.turns++; G.turnNo++; p.uses={}; p.decisionUsed=false; p.wall=false; p._ai={}; p.atkPlayed=0; p.thunderPlayed=0;
+  if(p.tenacity>0) p.tenacity--;
+  const firstTurn = G.turnNo===1;
+  p.noAttack=firstTurn; p.noDecision=firstTurn;
+  log(G,`第 ${G.round} 回合 · ${p.name}`,'turn'); ev(G,{t:'turn',pi:p.i});
+  const ps=p.st['中毒'];
+  if(ps){
+    hit(G,p,10*ps.layers,'damage',`中毒 ×${ps.layers}`); if(G.over) return;
+    if(p.hero==='yandi'&&passiveOn(p)){ hit(G,p,10*ps.layers,'loss',`断肠草 ×${ps.layers}`); if(G.over) return; }
+  }
+  if(p.hero==='osiris'&&passiveOn(p)&&G.round%TW.duatEvery===0&&p.discard.length){
+    const cs=p.discard.splice(0,TW.duatCards); p.deck.push(...cs); shuffle(p.deck);
+    log(G,`${p.name}【杜阿特之主】弃牌堆底的 ${cs.map(c=>'【'+CARDS[c.id].name+'】').join('')} 洗回牌库`,'buff'); ev(G,{t:'skill',pi:p.i,name:'杜阿特之主'});
+  }
+  if(p.hero==='set'&&passiveOn(p)){
+    const o=opp(G,p);
+    const gap=TW.envyGap*G.hpMul;
+    if(Math.abs(o.hp-p.hp)>gap){ p.envy++; log(G,`${p.name}【嫉妒】血量差 ${Math.abs(o.hp-p.hp)} > ${gap}，不清空的复仇 → ${p.envy} 层`,'buff'); ev(G,{t:'skill',pi:p.i,name:'嫉妒'}); }
+    else if(p.envy){ p.envy=0; log(G,`${p.name}【嫉妒】血量差不再超过 ${gap}，复仇全部消失`,'buff'); }
+  }
+  if(p.skipDraw){ p.skipDraw=false; log(G,`${p.name} 本回合不能抽牌`,'dim'); }
+  else { let n=2; if(has(p,'tablet')&&qualTablet(p)) n+=countEq(p,'tablet'); drawCards(G,p,n); }
+}
+function canEndTurn(G,p){
+  if(G.over||G.p[G.cur]!==p) return no('');
+  if(p.hero==='boreas' && (p.uses.north||0)<2 && skillCheck(G,p,'north').ok) return no('波瑞阿斯每回合必须发动 2 次技能');
+  return OK;
+}
+function endTurn(G){
+  if(G.over) return;
+  const p=G.p[G.cur];
+  if(p.herbBoost>0) p.herbBoost--;
+  for(const n of Object.keys(p.st)){ p.st[n].dur--; if(p.st[n].dur<=0){ delete p.st[n]; log(G,`${p.name} 的【${n}】结束`,'dim'); } }
+  G.cur=1-G.cur; if(G.cur===G.first) G.round++;
+  if(G.round>MAX_ROUNDS){ G.over=true; G.winner=null; G.cause='回合上限'; log(G,`达到 ${MAX_ROUNDS} 回合上限，平局`,'win'); ev(G,{t:'over'}); return; }
+  startTurn(G);
+}
+function recallTargets(p){ return [...p.deck,...p.discard].filter(c=>{ const D=CARDS[c.id]; return D.type==='equip'&&D.hero===p.hero&&D.slot!=='gear'; }); }
+function cardCheck(G,p,c){
+  const D=CARDS[c.id];
+  if(G.over||G.p[G.cur]!==p) return no('不是你的回合');
+  if(D.type==='action'){
+    const b=blocked(p,'action'); if(b) return no(`【${b}】中，不能用行动牌`);
+    if(D.tags.includes('攻击')&&p.noAttack) return no('先手第一回合不能攻击');
+    if(D.tags.includes('攻击')&&(p.atkPlayed||0)>=RULES.atkPerTurn) return no(`每回合最多 ${RULES.atkPerTurn} 张【攻击】牌`);
+    if(c.id==='thunder'&&(p.thunderPlayed||0)>=RULES.thunderPerTurn) return no(`每回合最多 ${RULES.thunderPerTurn} 张雷霆一击`);
+    if(c.id==='recall'){ if(p.hand.length<3) return no('需要另外 2 张手牌'); if(!recallTargets(p).length) return no('牌库和弃牌堆里没有专属武器'); }
+  } else if(D.type==='equip'){
+    const b=blocked(p,'equip'); if(b) return no(`【${b}】中，不能用装备牌`);
+    if(D.hero&&D.hero!==p.hero) return no(`${HEROES[D.hero].name} 专属`);
+  } else if(D.type==='decision'){
+    if(p.noDecision) return no('先手第一回合不能用决意');
+    if(p.decisionUsed) return no('本回合已用过决意牌');
+    const b=blocked(p,'decision'); if(b) return no(`【${b}】中，不能用决意牌`);
+  }
+  return OK;
+}
+function moveFromHand(p,uid,dest){ const i=p.hand.findIndex(c=>c.uid===uid); if(i<0) return null; const c=p.hand.splice(i,1)[0]; dest.push(c); return c; }
+function equip(G,p,c){
+  const D=CARDS[c.id]; const rep=[];
+  if(D.slot==='gear'){ if(p.gear) rep.push(p.gear); p.gear=c; }
+  else if(D.slot==='2h'){ rep.push(...p.weapons); p.weapons=[c]; }
+  else {
+    if(p.weapons[0]&&CARDS[p.weapons[0].id].slot==='2h') rep.push(p.weapons.shift());
+    if(p.weapons.length>=2) rep.push(p.weapons.shift());
+    p.weapons.push(c);
+  }
+  p.discard.push(...rep);
+  log(G,`${p.name} 装备【${D.name}】（${SLOT_NAME[D.slot]}）${rep.length?`，替换下 ${rep.map(r=>'【'+CARDS[r.id].name+'】').join('')}`:''}`,'play');
+  ev(G,{t:'equip',pi:p.i});
+  if(c.id==='scale') addStatus(G,p,'受限',2);
+}
+function playCard(G,p,uid,prm={}){
+  const c=p.hand.find(x=>x.uid===uid); if(!c) return false;
+  if(!cardCheck(G,p,c).ok) return false;
+  if(c.id==='recall'){
+    const ds=prm.discards||[]; const tg=recallTargets(p);
+    if(ds.length!==2 || ds.includes(uid) || !ds.every(u=>p.hand.some(x=>x.uid===u)) || !tg.some(x=>x.uid===prm.pick)) return false;
+  }
+  p.hand.splice(p.hand.indexOf(c),1);
+  const D=CARDS[c.id], o=opp(G,p);
+  log(G,`${p.name} 使用【${D.name}】`,'play'); ev(G,{t:'play',pi:p.i,id:c.id});
+  if(D.type==='decision') p.decisionUsed=true;
+  if(D.tags.includes('攻击')) p.atkPlayed=(p.atkPlayed||0)+1;
+  if(c.id==='thunder') p.thunderPlayed=(p.thunderPlayed||0)+1;
+  if(D.type==='equip'){ equip(G,p,c); return true; }
+  switch(c.id){
+    case 'attack': attack(G,p,o,{base:20,card:true,crit:true,label:'攻击'}); if(has(p,'arrow')) heal(G,p,TW.arrowHeal*countEq(p,'arrow'),'剡木矢'); break;
+    case 'thunder': attack(G,p,o,{base:50,card:true,crit:false,label:'雷霆一击'}); p.skipDraw=true; if(has(p,'arrow')) heal(G,p,TW.arrowHeal*countEq(p,'arrow'),'剡木矢'); break;
+    case 'defend': p.def+=10; log(G,`${p.name} 下一次受到的攻击 -${p.def}`,'buff'); ev(G,{t:'buff',pi:p.i,text:'防御'}); break;
+    case 'wall': p.wall=true; p.skipDraw=true; log(G,`${p.name} 铜墙铁壁：直到下回合开始，每次受到的攻击 -10；下回合不抽牌`,'buff'); ev(G,{t:'buff',pi:p.i,text:'铜墙铁壁'}); break;
+    case 'herb': {
+      let bonus=0; const bp=[];
+      if(p.hero==='yandi'&&passiveOn(p)){ bonus+=TW.shennong; bp.push('神农'); }
+      if(p.hero==='hapi'&&passiveOn(p)){ bonus+=TW.harvest; bp.push('收获季'); }
+      if(p.herbBoost>0){ bonus+=10; bp.push('制药'); }
+      const lab='草药'+(bp.length?`+${bp.join('+')}`:'');
+      if(has(p,'arrow')&&hasNeg(p)){ heal(G,p,TW.arrowHeal+bonus,lab+'（剡木矢）'); cleanse(G,p); heal(G,p,TW.arrowHeal,'剡木矢·解除后'); }
+      else heal(G,p,10+bonus,lab);
+      break; }
+    case 'pharma': heal(G,p,20+((p.hero==='hapi'&&passiveOn(p))?TW.harvest:0),'制药'); p.herbBoost=2; break;
+    case 'poison': { const d=d6(); const ok=[1,3,6].includes(d); ev(G,{t:'dice',vals:[d],label:'毒药判定（1/3/6）',ok});
+      if(ok) addStatus(G,o,'中毒',3,p.hero==='medea'?TW.medeaPoisonLayers:1,6); else log(G,`毒药判定 ${d}，失败`,'dim'); break; }
+    case 'recall': {
+      prm.discards.forEach(u=>moveFromHand(p,u,p.discard));
+      let w=p.deck.find(x=>x.uid===prm.pick), src=p.deck;
+      if(!w){ w=p.discard.find(x=>x.uid===prm.pick); src=p.discard; }
+      src.splice(src.indexOf(w),1); p.hand.push(w); shuffle(p.deck); shuffle(p.discard);
+      log(G,`${p.name} 拿回【${CARDS[w.id].name}】`,'play'); break; }
+    case 'restart': p.discard.push(...p.hand); p.hand=[]; drawCards(G,p,5); break;
+    case 'prepare': drawCards(G,p,2); break;
+    case 'iron': { const d=d6(); const ok=[2,4,5].includes(d); ev(G,{t:'dice',vals:[d],label:'钢铁意志（2/4/5 解除）',ok});
+      if(ok){ const ns=Object.keys(p.st).filter(isNeg); ns.forEach(n=>{ p.st[n].layers--; if(p.st[n].layers<=0) delete p.st[n]; });
+        log(G,ns.length?`${p.name} 每种负面状态 -1 层`:`${p.name} 没有负面状态可解除`,'good'); }
+      else drawCards(G,p,1);
+      break; }
+    case 'sustain': { const b=p.discard.splice(0,5); p.deck.push(...b); log(G,`${p.name} 弃牌堆底 ${b.length} 张放到牌库底`,'play'); break; }
+    case 'tenacity': p.tenacity=2; log(G,`${p.name} 坚毅生效 2 回合`,'buff'); ev(G,{t:'buff',pi:p.i,text:'坚毅'}); break;
+  }
+  p.discard.push(c);
+  return true;
+}
+function skillDefs(p){
+  const s=HEROES[p.hero].skills.filter(x=>x.kind==='active').map(x=>({...x,eq:false}));
+  if(has(p,'ea')) s.push({id:'ea',name:'天地乖离·开辟之星',kind:'active',per:1,once:true,eq:true,text:'乖离剑的装备技能，每局 1 次：放逐弃牌堆所有【攻击】牌，每张造成 10 点无法减免的伤害。'});
+  return s;
+}
+function skillCheck(G,p,id){
+  const S=skillDefs(p).find(s=>s.id===id); if(!S) return no('');
+  if(G.over||G.p[G.cur]!==p) return no('不是你的回合');
+  const b=blocked(p,S.eq?'eqskill':'skill'); if(b) return no(`【${b}】中，不能用${S.eq?'装备技能':'主动技能'}`);
+  if(S.once&&p.once[id]) return no('每局只能用 1 次');
+  if((p.uses[id]||0)>=S.per) return no('本回合次数已用完');
+  switch(id){
+    case 'treasury': if(!p.discard.length) return no('弃牌堆是空的'); break;
+    case 'storm': if(p.hand.length<TW.stormCost) return no(`需要 ${TW.stormCost} 张手牌`); break;
+    case 'curse': if(!p.hand.some(c=>c.id!=='poison')) return no('没有可弃的非毒药手牌');
+      if(![...p.deck,...p.discard].some(c=>c.id==='poison')) return no('牌库和弃牌堆里没有毒药'); break;
+    case 'flood': if(!p.deck.length) return no('牌库是空的'); break;
+    case 'feed': if(!has(p,'scale')) return no('需要装备灵魂之秤'); break;
+    case 'ea': if(!p.discard.some(isAtk)) return no('弃牌堆里没有【攻击】牌'); break;
+  }
+  return OK;
+}
+function feedNeeds(G){ const min=Math.min(...G.p.map(q=>q.hand.length)); return G.p.map(q=>q.hand.length-min); }
+function useSkill(G,p,id,prm={}){
+  if(!skillCheck(G,p,id).ok) return false;
+  if(id==='storm' && !(prm.cards&&prm.cards.length===TW.stormCost&&prm.cards.every(u=>p.hand.some(c=>c.uid===u)))) return false;
+  if(id==='curse' && !p.hand.some(c=>c.uid===prm.card&&c.id!=='poison')) return false;
+  const S=skillDefs(p).find(s=>s.id===id);
+  p.uses[id]=(p.uses[id]||0)+1; if(S.once) p.once[id]=true;
+  const o=opp(G,p);
+  log(G,`${p.name} 发动【${S.name}】`,'skill'); ev(G,{t:'skill',pi:p.i,name:S.name});
+  switch(id){
+    case 'treasury': { const top=p.discard.splice(-TW.treasuryN); const atk=top.filter(isAtk); p.discard.push(...top.filter(c=>!isAtk(c))); p.deck.push(...atk); shuffle(p.deck);
+      ev(G,{t:'reveal',pi:p.i,ids:top.map(c=>c.id),label:`王之宝库：弃牌堆顶 ${TW.treasuryN} 张`});
+      log(G,`翻开 ${top.length} 张，${atk.length} 张【攻击】牌洗回牌库`,'skill'); break; }
+    case 'storm': { prm.cards.forEach(u=>moveFromHand(p,u,p.exile)); const d=d6(), ok=TW.stormFaces.includes(d);
+      ev(G,{t:'dice',vals:[d],label:`雷暴之神（${TW.stormFaces.join('/')} 麻痹）`,ok}); if(ok) addStatus(G,o,'麻痹',1); else log(G,`判定 ${d}，失败`,'dim'); break; }
+    case 'north': { const d=d6(), ok=TW.northFaces.includes(d);
+      ev(G,{t:'dice',vals:[d],label:`北风（${TW.northFaces.join('/')} 冰冻）`,ok}); if(ok) addStatus(G,o,'冰冻',1); else log(G,`判定 ${d}，失败`,'dim'); break; }
+    case 'curse': { moveFromHand(p,prm.card,p.discard);
+      const pool=[...p.deck.filter(c=>c.id==='poison').map(c=>[p.deck,c]),...p.discard.filter(c=>c.id==='poison').map(c=>[p.discard,c])];
+      const [src,c]=pool[Math.floor(RAND()*pool.length)]; src.splice(src.indexOf(c),1); p.hand.push(c); shuffle(p.deck); shuffle(p.discard);
+      log(G,`${p.name} 拿到 1 张毒药（从${src===p.deck?'牌库':'弃牌堆'}）`,'skill'); break; }
+    case 'flood': { const top=p.deck.slice(0,3); ev(G,{t:'reveal',pi:p.i,ids:top.map(c=>c.id),label:'泛滥季：牌库顶 3 张'});
+      log(G,`翻开：${top.map(c=>CARDS[c.id].name).join('、')}`,'skill');
+      if(top.some(c=>CARDS[c.id].type==='action')) attack(G,p,o,{base:TW.floodDmg,card:false,crit:false,label:'泛滥季'}); else log(G,'没有行动牌，无效果','dim');
+      shuffle(p.deck); break; }
+    case 'holy': attack(G,p,o,{base:TW.holyDmg,card:false,crit:false,unreducible:true,label:'圣光'}); break;
+    case 'chaos': { const a=d6(), b=d6(), ok=(a+b===7||(TW.chaosDoubles&&a===b));
+      ev(G,{t:'dice',vals:[a,b],label:TW.chaosDoubles?'混沌之力（和为 7 或对子）':'混沌之力（和为 7）',ok}); if(ok) hit(G,o,TW.chaosDmg,'loss','混沌之力'); else log(G,`${a}+${b}，失败`,'dim'); break; }
+    case 'feed': { const need=feedNeeds(G); let total=0;
+      G.p.forEach(q=>{ const n=need[q.i]; if(n<=0) return;
+        let ch=(prm.discards&&prm.discards[q.i])||[]; ch=ch.filter(u=>q.hand.some(c=>c.uid===u)).slice(0,n);
+        if(ch.length<n) ch=ch.concat(aiPickDiscard(q,n-ch.length,[],ch));
+        ch.forEach(u=>moveFromHand(q,u,q.discard)); total+=n; log(G,`${q.name} 弃掉 ${n} 张`,'skill'); });
+      if(total>5){ log(G,`共弃 ${total} 张 > 5，所有英雄受到 ${TW.feedDmg} 伤害`,'skill'); G.p.forEach(q=>hit(G,q,TW.feedDmg,'damage','称心喂兽')); }
+      else log(G,`共弃 ${total} 张，没超过 5 张`,'dim'); break; }
+    case 'ea': { const atk=p.discard.filter(isAtk); p.discard=p.discard.filter(c=>!isAtk(c)); p.exile.push(...atk);
+      log(G,`放逐 ${atk.length} 张【攻击】牌`,'skill');
+      for(let k=0;k<atk.length&&!G.over;k++) hit(G,o,10,'damage',`开辟之星 ${k+1}/${atk.length}`,true); break; }
+  }
+  return true;
+}
+
+// ---------- AI ----------
+function aiPickDiscard(p,n,avoid=[],exclude=[]){
+  return p.hand.filter(c=>!exclude.includes(c.uid))
+    .map(c=>({c,v:(CARDS[c.id].val||3)+(avoid.includes(c.id)?10:0)+RAND()*0.1}))
+    .sort((a,b)=>a.v-b.v).slice(0,n).map(x=>x.c.uid);
+}
+const EQ_BONUS={skycutter:10,ea:20,staff:20,mjolnir:6,arrow:15,was:8};
+function aiAct(G,p){
+  const o=opp(G,p), A=p._ai;
+  const playable=p.hand.filter(c=>cardCheck(G,p,c).ok);
+  const find=id=>playable.find(c=>c.id===id);
+  const sk=id=>skillCheck(G,p,id).ok;
+  const play=(c,prm)=>({k:'play',uid:c.uid,prm});
+  // 1 装备
+  for(const c of playable.filter(c=>CARDS[c.id].type==='equip')){
+    const D=CARDS[c.id];
+    if(c.id==='scale'){ if(p.once.feed||has(p,'scale')||p.hand.length>4) continue; return play(c); }
+    if(D.slot==='gear'){ if(!p.gear) return play(c); continue; }
+    const cur=p.weapons.reduce((s,w)=>s+(EQ_BONUS[w.id]||0),0);
+    if(D.slot==='2h'){ if(!has(p,c.id) && cur<EQ_BONUS[c.id]) return play(c); continue; }
+    const two=p.weapons[0]&&CARDS[p.weapons[0].id].slot==='2h';
+    if(!two&&p.weapons.length<2) return play(c);
+  }
+  // 2 技能
+  if(sk('north')) return {k:'skill',id:'north'};
+  if(sk('feed') && feedNeeds(G)[o.i]>=3) return {k:'skill',id:'feed'};
+  if(sk('chaos')) return {k:'skill',id:'chaos'};
+  if(sk('holy') && !p.noAttack) return {k:'skill',id:'holy'};
+  if(sk('flood') && !p.noAttack) return {k:'skill',id:'flood'};
+  if(sk('treasury') && p.discard.slice(-5).some(isAtk)) return {k:'skill',id:'treasury'};
+  if(sk('ea') && p.discard.filter(isAtk).length>=4) return {k:'skill',id:'ea'};
+  if(sk('storm') && (A.storm||0)<(TW.stormCost<=1?4:1) && p.hand.length>=3+TW.stormCost*2){ A.storm=(A.storm||0)+1; return {k:'skill',id:'storm',prm:{cards:aiPickDiscard(p,TW.stormCost,['attack','thunder'])}}; }
+  if(sk('curse') && (A.curse||0)<2 && (!o.st['中毒']||o.st['中毒'].layers<6) && !p.hand.some(c=>c.id==='poison')){
+    const j=p.hand.find(c=>['defend','wall','herb','sustain'].includes(c.id));
+    if(j){ A.curse=(A.curse||0)+1; return {k:'skill',id:'curse',prm:{card:j.uid}}; } }
+  // 3 决意
+  if(!p.decisionUsed && !p.noDecision){
+    let c=null;
+    if(p.deck.length<=4) c=find('tenacity')||find('sustain');
+    if(!c && Object.keys(p.st).some(n=>STATUS[n]&&STATUS[n].kind==='ctrl')) c=find('iron');
+    if(!c && p.hand.length<=1) c=find('restart');
+    if(!c && p.deck.length>6) c=find('prepare');
+    if(!c && p.discard.length>=5 && p.deck.length<20) c=find('sustain');
+    if(c) return play(c);
+  }
+  // 4 回复
+  const miss=p.maxHp-p.hp;
+  if(find('pharma')&&miss>=20) return play(find('pharma'));
+  const hb=10+((p.hero==='yandi')?TW.shennong:0)+((p.hero==='hapi')?TW.harvest:0)+(p.herbBoost>0?10:0);
+  if(find('herb')&&(miss>=hb||(has(p,'arrow')&&hasNeg(p)&&miss>=20))) return play(find('herb'));
+  // 5 归位
+  const rc=find('recall');
+  if(rc){ const t=recallTargets(p).filter(c=>!has(p,c.id)); if(t.length&&p.hand.length>=3) return play(rc,{discards:aiPickDiscard(p,2,['attack','thunder'],[rc.uid]),pick:t[0].uid}); }
+  // 6 毒
+  if(find('poison') && (!o.st['中毒']||o.st['中毒'].layers<6)) return play(find('poison'));
+  // 7 攻击
+  if(!p.noAttack){ const t=find('thunder'); if(t) return play(t); const a=find('attack'); if(a) return play(a); }
+  // 8 防守
+  if(find('wall') && !p.wall && !p.skipDraw && p.hp<p.maxHp*0.5) return play(find('wall'));
+  if(find('defend') && (A.def||0)<2 && p.hp<p.maxHp*0.7){ A.def=(A.def||0)+1; return play(find('defend')); }
+  return null;
+}
+function doAction(G,p,a){ return a.k==='play' ? playCard(G,p,a.uid,a.prm||{}) : useSkill(G,p,a.id,a.prm||{}); }
+function aiRunTurn(G){
+  const p=G.p[G.cur]; let guard=0;
+  while(!G.over && guard++<100){ const a=aiAct(G,p); if(!a||!doAction(G,p,a)) break; }
+  if(!G.over) endTurn(G);
+}
+function simulate(hA,hB,opt={}){
+  const G=newGame(hA,hB,true,true,{silent:true,...opt});
+  let guard=0; while(!G.over && guard++<1000) aiRunTurn(G);
+  return {winner:G.winner, rounds:G.round, first:G.first, cause:G.cause, hp:G.p.map(p=>p.hp)};
+}
+setNums('bal');
+// ENGINE END ================================================================
+
+// ===================== UI =====================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let G=null, MODE='ai', busy=false, SPEED=1, viewer=0, shownHp=[0,0];
+let pick=[ 'gilgamesh', 'random' ];
+const sleep=ms=>new Promise(r=>setTimeout(r, SPEED>=99?0:ms/SPEED));
+
+function cardKind(id){
+  const D=CARDS[id];
+  if(D.type==='equip') return 'k-equip';
+  if(D.type==='decision') return 'k-dec';
+  if(D.special) return 'k-special';
+  if(D.tags.includes('攻击')) return 'k-atk';
+  if(D.tags.includes('回复')) return 'k-heal';
+  if(id==='poison') return 'k-poison';
+  return 'k-def';
+}
+function cardTypeLine(id){
+  const D=CARDS[id];
+  if(D.type==='equip') return `装备 · ${SLOT_NAME[D.slot]}${D.hero?' · '+HEROES[D.hero].name:' · 通用'}`;
+  if(D.type==='decision') return '决意';
+  return '行动'+(D.tags.length?' · '+D.tags.join('·'):'');
+}
+function cardHTML(c,cls='',why=''){
+  const D=CARDS[c.id];
+  return `<div class="card ${cardKind(c.id)} ${cls}" data-uid="${c.uid||''}" title="${esc(D.name+'\n'+cardTypeLine(c.id)+'\n'+D.text+(why?'\n✗ '+why:''))}">
+    <div class="cn">${esc(D.name)}</div><div class="ct">${esc(cardTypeLine(c.id))}</div><div class="cx">${esc(D.text)}</div>${why?`<div class="why">${esc(why)}</div>`:''}</div>`;
+}
+function portrait(h,cls=''){ const H=HEROES[h]; return `<div class="pt civ-${H.civ} ${cls}">${H.char}</div>`; }
+function heroDetail(h){
+  if(h==='random') return '随机选一个英雄。';
+  const H=HEROES[h];
+  return `<b>${H.name}</b>${H.title?' · '+H.title:''}　${Math.round(H.hp*HP_MUL)} 血${NUMS==='bal'&&H.hp!==HP_ORIG[h]?`（原设计 ${HP_ORIG[h]}）`:''}<br><span style="color:var(--dim)">${H.tags.map(t=>'【'+t+'】').join('')}</span><br>`+
+    H.skills.map(s=>`<b>${s.name}</b>【${s.kind==='active'?'主动':'被动'}】${esc(s.text)}`).join('<br>')+
+    `<br><span style="color:var(--dim)">卡组（${DECK_SET==='opt'&&hasOptDecks()?'AI 优化':'基础'}，50 张）：</span>`+deckListHTML(h);
+}
+
+// ---------- rules ----------
+function applyRuleUI(fromPreset){
+  const pr=$('#preset').value;
+  if(fromPreset&&pr==='orig'){ $('#rHp').value='1'; $('#rAtk').value='inf'; $('#rTh').value='inf'; $('#rNums').value='orig'; }
+  if(fromPreset&&pr==='rec'){ $('#rHp').value='2'; $('#rAtk').value='inf'; $('#rTh').value='1'; $('#rNums').value='bal'; }
+  setNums($('#rNums').value);
+  HP_MUL=+$('#rHp').value; RULES.atkPerTurn=$('#rAtk').value==='inf'?Infinity:+$('#rAtk').value;
+  RULES.thunderPerTurn=$('#rTh').value==='inf'?Infinity:+$('#rTh').value; DECK_SET=$('#rDeck').value;
+  $('#deckNote').textContent = DECK_SET==='opt' && !hasOptDecks() ? '只有 v0.2 平衡版有 AI 优化卡组，这个组合会用基础卡组（平衡没测过）' : '';
+  renderSetup();
+}
+function rulesLabel(){ return `${NUMS==='bal'?'v0.2 数值':'原数值'} · 血量×${HP_MUL} · 【攻击】牌 ${RULES.atkPerTurn===Infinity?'不限':'≤'+RULES.atkPerTurn+'/回合'} · 雷霆一击 ${RULES.thunderPerTurn===Infinity?'不限':'≤'+RULES.thunderPerTurn+'/回合'} · ${DECK_SET==='opt'&&hasOptDecks()?'AI 优化卡组':'基础卡组'}`; }
+['#rHp','#rAtk','#rTh','#rNums','#rDeck'].forEach(id=>$(id).onchange=()=>{ if(id!=='#rDeck') $('#preset').value='custom'; applyRuleUI(false); });
+$('#preset').onchange=()=>applyRuleUI(true);
+function deckListHTML(h){ const c=deckComp(h); return '<div class="deckl">'+Object.entries(c).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`${CARDS[id].name} ×${n}`).join('<br>')+'</div>'; }
+
+// ---------- setup ----------
+function renderSetup(){
+  [0,1].forEach(i=>{
+    const g=$('#grid'+i);
+    g.innerHTML=[...HERO_KEYS,'random'].map(h=>h==='random'
+      ? `<div class="htile ${pick[i]==='random'?'sel':''}" data-h="random"><div class="pt" style="background:#333;width:40px;height:40px;font-size:22px;border-radius:8px">?</div><div><div class="nm">随机</div><div class="hp">—</div></div></div>`
+      : `<div class="htile ${pick[i]===h?'sel':''}" data-h="${h}">${portrait(h)}<div><div class="nm">${HEROES[h].name}</div><div class="hp">${Math.round(HEROES[h].hp*HP_MUL)} 血</div></div></div>`).join('');
+    g.querySelectorAll('.htile').forEach(t=>{
+      t.onclick=()=>{ pick[i]=t.dataset.h; renderSetup(); };
+      t.onmouseenter=()=>{ $('#det'+i).innerHTML=heroDetail(t.dataset.h); };
+    });
+    $('#det'+i).innerHTML=heroDetail(pick[i]);
+  });
+  $('#lab0').textContent = MODE==='watch'?'AI 甲':'你（P1）';
+  $('#lab1').textContent = MODE==='ai'?'对手（AI）':MODE==='hot'?'P2':'AI 乙';
+}
+$('#modes').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; MODE=b.dataset.m; document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b)); renderSetup(); };
+$('#speedSel').onchange=e=>{ SPEED=parseFloat(e.target.value); };
+$('#startBtn').onclick=()=>startGame();
+$('#menuBtn').onclick=()=>{ if(busy&&!G.over&&!confirm('对局还没结束，确定返回？')) return; G=null; busy=false; document.querySelectorAll('.overlay,.result').forEach(x=>x.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); $('#menuBtn').classList.add('hidden'); clearStage(); };
+
+function startGame(){
+  const hs=pick.map(h=>h==='random'?HERO_KEYS[Math.floor(Math.random()*HERO_KEYS.length)]:h);
+  const ai=[MODE==='watch', MODE!=='hot'];
+  let names=null;
+  if(MODE==='hot') names=['P1 · '+HEROES[hs[0]].name,'P2 · '+HEROES[hs[1]].name];
+  G=newGame(hs[0],hs[1],ai[0],ai[1],names?{names}:{});
+  $('#ruleTag').textContent='超时空对战 · '+rulesLabel();
+  shownHp=G.p.map(p=>p.hp); viewer=0;
+  $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#menuBtn').classList.remove('hidden');
+  $('#log').innerHTML='';
+  render();
+  (async()=>{ busy=true; await flush(); busy=false; afterTurnChange(true); })();
+}
+
+// ---------- render ----------
+function zoneOf(pi){ return pi===viewer ? $('#zoneBot') : $('#zoneTop'); }
+function heroEl(pi){ return zoneOf(pi).querySelector('.hero'); }
+function badgesHTML(p){
+  const b=[];
+  for(const n in p.st){ const s=p.st[n]; b.push(`<span class="badge neg" title="${esc(n+'：'+statusDesc(n)+'\n剩余 '+s.dur+' 回合（含本回合）')}">${n}${s.layers>1?' ×'+s.layers:''} · ${s.dur}</span>`); }
+  if(p.revenge) b.push(`<span class="badge rev" title="下一次攻击 +${p.revenge*10}，攻击后清空">复仇 ×${p.revenge}</span>`);
+  if(p.envy) b.push(`<span class="badge rev" title="赛特·嫉妒：攻击后不清空的复仇，每层 +10">嫉妒复仇 ×${p.envy}</span>`);
+  if(p.def) b.push(`<span class="badge pos" title="下一次受到的攻击 -${p.def}">防御 -${p.def}</span>`);
+  if(p.wall) b.push(`<span class="badge pos" title="直到自己下回合开始，每次受到的攻击 -10">铜墙铁壁</span>`);
+  if(p.tenacity) b.push(`<span class="badge pos" title="受到单次 ≥ 血量上限的伤害时保留 10 血">坚毅 · ${p.tenacity}</span>`);
+  if(p.herbBoost) b.push(`<span class="badge pos" title="草药额外 +10">草药 +10</span>`);
+  if(p.skipDraw) b.push(`<span class="badge info" title="雷霆一击 / 铜墙铁壁的代价">下回合不抽牌</span>`);
+  return b.join('')||'<span style="color:var(--dim);font-size:11.5px">无状态</span>';
+}
+function slotHTML(lab,c){
+  if(!c) return `<div class="slot"><div class="sl">${lab}</div>空</div>`;
+  const D=CARDS[c.id]; return `<div class="slot full" title="${esc(D.name+'\n'+D.text)}"><div class="sl">${lab}</div>${esc(D.name)}</div>`;
+}
+function zoneHTML(p,isBottom){
+  const H=HEROES[p.hero];
+  const active=G.cur===p.i&&!G.over;
+  const hpPct=shownHp[p.i]/p.maxHp*100;
+  const showSkillButtons = isBottom && !p.ai && active && !busy;
+  const sk=HEROES[p.hero].skills.map(s=>{
+    if(s.kind==='passive') return `<span class="passive" title="${esc(s.text)}">${s.name}</span>`;
+    const chk=skillCheck(G,p,s.id); const used=p.uses[s.id]||0;
+    const cnt=s.per>=99?'':` ${used}/${s.per}`;
+    if(!showSkillButtons) return `<span class="passive" title="${esc(s.text)}">${s.name}${cnt}</span>`;
+    return `<button data-skill="${s.id}" ${chk.ok?'':'disabled'} title="${esc(s.text+(chk.ok?'':'\n✗ '+chk.why))}">${s.name}${cnt}</button>`;
+  });
+  if(has(p,'ea')){ const chk=skillCheck(G,p,'ea'); const t='乖离剑·每局 1 次：放逐弃牌堆所有【攻击】牌，每张 10 点无法减免伤害';
+    sk.push(showSkillButtons?`<button data-skill="ea" ${chk.ok?'':'disabled'} title="${esc(t+(chk.ok?'':'\n✗ '+chk.why))}">开辟之星${p.once.ea?'（已用）':''}</button>`:`<span class="passive" title="${esc(t)}">开辟之星${p.once.ea?'（已用）':''}</span>`); }
+  const two=p.weapons[0]&&CARDS[p.weapons[0].id].slot==='2h';
+  const slots = two ? slotHTML('双手武器',p.weapons[0])+slotHTML('装备',p.gear)
+                    : slotHTML('单手 1',p.weapons[0])+slotHTML('单手 2',p.weapons[1])+slotHTML('装备',p.gear);
+  const showFace = MODE==='watch' || (isBottom && !p.ai);
+  const handPart = isBottom && showFace ? '' : `<div class="backs" title="手牌 ${p.hand.length} 张">${showFace?'':p.hand.map(()=>'<div class="back"></div>').join('')}</div>`;
+  return `<div class="hero" id="hero${p.i}">${portrait(p.hero)}<div class="hinfo">
+      <div class="hname">${esc(p.name)}${H.title?`<span class="ttl">${H.title}</span>`:''}<span class="who">${p.ai?'AI':'玩家'}</span>${active?'<span class="who" style="color:var(--gold)">行动中</span>':''}</div>
+      <div class="tags">${H.tags.map(t=>'【'+t+'】').join('')}</div>
+      <div class="hpbar" id="hp${p.i}"><div class="ghost" style="width:${hpPct}%"></div><div class="fill ${hpPct<30?'low':''}" style="width:${hpPct}%"></div><span>${shownHp[p.i]} / ${p.maxHp}</span></div>
+      <div class="badges">${badgesHTML(p)}</div>
+      <div class="skills">${sk.join('')}</div>
+    </div></div>
+    <div class="side2">
+      <div class="slots">${slots}</div>
+      <div class="piles">
+        <span class="pile ${p.deck.length<=5?'warn':''}" data-pile="deck" data-pi="${p.i}" title="牌库（不能看内容）">牌库 <b>${p.deck.length}</b></span>
+        <span class="pile" data-pile="discard" data-pi="${p.i}" title="点击查看弃牌堆">弃牌 <b>${p.discard.length}</b></span>
+        <span class="pile" data-pile="exile" data-pi="${p.i}" title="点击查看放逐区">放逐 <b>${p.exile.length}</b></span>
+        <span class="pile" title="手牌数">手牌 <b>${p.hand.length}</b></span>
+      </div>
+      ${handPart}
+      ${MODE==='watch'&&!isBottom?`<div class="backs" style="gap:4px">${p.hand.map(c=>`<span class="badge info" title="${esc(CARDS[c.id].text)}">${CARDS[c.id].name}</span>`).join('')}</div>`:''}
+    </div>`;
+}
+function render(){
+  if(!G) return;
+  const bot=G.p[viewer], top=G.p[1-viewer];
+  $('#zoneTop').innerHTML=zoneHTML(top,false); $('#zoneBot').innerHTML=zoneHTML(bot,true);
+  $('#zoneTop').classList.toggle('active',G.cur===top.i&&!G.over); $('#zoneBot').classList.toggle('active',G.cur===bot.i&&!G.over);
+  $('#centerInfo').innerHTML=`<div class="rnd">第 ${G.round} 回合</div>${G.over?'对局结束':`${esc(G.p[G.cur].name)} 的回合`}`;
+  // hand
+  const myTurn = !G.over && G.cur===bot.i && !bot.ai && !busy;
+  const showHand = MODE==='watch' || !bot.ai;
+  $('#hand').innerHTML = showHand ? bot.hand.map(c=>{ const chk=cardCheck(G,bot,c); const ok=myTurn&&chk.ok; return cardHTML(c, MODE==='watch'?'':(ok?'':'off'), myTurn&&!chk.ok?chk.why:''); }).join('') : '';
+  const ce=canEndTurn(G,bot);
+  $('#endBtn').disabled=!(myTurn&&ce.ok);
+  $('#endBtn').title=ce.ok?'':ce.why;
+  $('#turnNote').textContent = G.over?'':(myTurn?(ce.ok?'':ce.why):(bot.ai&&MODE==='watch'?'观战中':'等待对手…'));
+  // log
+  const L=$('#log'); const atBottom=L.scrollTop+L.clientHeight>=L.scrollHeight-30;
+  L.innerHTML=G.logs.map(l=>`<div class="${l.cls}">${esc(l.text)}</div>`).join('');
+  if(atBottom) L.scrollTop=L.scrollHeight;
+  // bind
+  document.querySelectorAll('#hand .card').forEach(el=>{ el.onclick=()=>{ if(!el.classList.contains('off')) humanPlay(+el.dataset.uid); }; });
+  document.querySelectorAll('[data-skill]').forEach(el=>{ el.onclick=()=>humanSkill(el.dataset.skill); });
+  document.querySelectorAll('[data-pile]').forEach(el=>{ el.onclick=()=>showPile(+el.dataset.pi, el.dataset.pile); });
+}
+
+// ---------- fx ----------
+function clearStage(){ $('#stage').innerHTML=''; }
+function floatAt(pi,text,cls){
+  const h=document.getElementById('hero'+pi); if(!h) return;
+  const f=document.createElement('div'); f.className='float '+cls; f.textContent=text;
+  f.style.left=(40+Math.random()*20)+'%'; h.appendChild(f); setTimeout(()=>f.remove(),1300);
+}
+function setHp(pi,hp){
+  shownHp[pi]=hp; const p=G.p[pi]; const el=document.getElementById('hp'+pi); if(!el) return;
+  const pct=hp/p.maxHp*100;
+  el.querySelector('.fill').style.width=pct+'%'; el.querySelector('.fill').classList.toggle('low',pct<30);
+  el.querySelector('.ghost').style.width=pct+'%'; el.querySelector('span').textContent=`${hp} / ${p.maxHp}`;
+}
+function anim(el,cls){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(()=>el.classList.remove(cls),500); }
+const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+function dieHTML(v,roll=true,hot=false){ return `<div class="die ${roll?'roll':''} ${hot?'six-hit':''}">${[1,2,3,4,5,6,7,8,9].map(k=>PIPS[v].includes(k)?'<div class="pip"></div>':'<div></div>').join('')}</div>`; }
+function banner(text,color){ const b=document.createElement('div'); b.className='banner'; b.textContent=text; if(color) b.style.color=color; $('#board').appendChild(b); setTimeout(()=>b.remove(),1050); }
+async function flush(){
+  if(!G) return;
+  const myG=G, evs=G.events.splice(0);
+  for(const e of evs){
+    if(G!==myG) return;
+    const fast=SPEED>=99;
+    switch(e.t){
+      case 'dice': {
+        if(fast) break;
+        const st=$('#stage');
+        st.innerHTML=`<div class="dicebox"><div class="dl">${esc(e.label)}</div><div class="dice">${e.vals.map(v=>dieHTML(v,true,e.ok)).join('')}</div>${e.ok===null?'':`<div class="res ${e.ok?'ok':'no'}">${e.ok?'成功':'失败'}</div>`}</div>`;
+        await sleep(e.label.includes('先手')?1200:750); st.innerHTML=''; break; }
+      case 'attack': {
+        const fe=heroEl(e.from); anim(fe, e.from===viewer?'lunge-up':'lunge-down');
+        if(e.crit){ anim($('#flash'),'on'); anim($('#board'),'bigshake'); floatAt(e.to,'暴击！','crit'); }
+        await sleep(160); break; }
+      case 'dmg': {
+        setHp(e.pi,e.hp); anim(heroEl(e.pi),'shake');
+        floatAt(e.pi,e.saved?'坚毅！':`-${e.amt}`,e.saved?'heal':'dmg');
+        if(e.amt>=50) anim($('#board'),'bigshake');
+        await sleep(380); break; }
+      case 'heal': if(e.amt>0){ setHp(e.pi,e.hp); floatAt(e.pi,`+${e.amt}`,'heal'); await sleep(300); } break;
+      case 'status': floatAt(e.pi,'+'+e.name,'st'); await sleep(250); break;
+      case 'buff': floatAt(e.pi,e.text,'sk'); await sleep(200); break;
+      case 'skill': floatAt(e.pi,e.name,'sk'); await sleep(300); break;
+      case 'play': {
+        if(fast) break;
+        if(G.p[e.pi].ai || MODE==='hot'){ const st=$('#stage'); st.innerHTML=cardHTML({id:e.id},'big'); await sleep(650); st.innerHTML=''; }
+        break; }
+      case 'reveal': {
+        if(fast) break;
+        const st=$('#stage'); st.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="dicebox"><div class="dl">${esc(e.label)}</div></div><div style="display:flex;gap:8px">${e.ids.map(id=>cardHTML({id},'mini')).join('')}</div></div>`;
+        await sleep(1300); st.innerHTML=''; break; }
+      case 'turn': {
+        render();
+        const p=G.p[e.pi];
+        if(!fast) banner(MODE==='ai'?(p.ai?'对手回合':'你的回合'):`${p.name} 的回合`, p.ai?'#ff9da0':'#9fe3b0');
+        await sleep(500); break; }
+    }
+  }
+  if(G===myG){ shownHp=G.p.map(p=>p.hp); render(); }
+}
+
+// ---------- flow ----------
+async function afterTurnChange(initial=false){
+  if(!G) return;
+  render();
+  if(G.over){ showResult(); return; }
+  const p=G.p[G.cur];
+  if(p.ai){ await aiTurnAnimated(); return; }
+  if(MODE==='hot'){
+    if(viewer!==p.i || initial){ await passScreen(p); viewer=p.i; shownHp=G.p.map(q=>q.hp); render(); }
+  } else viewer=0;
+  render();
+}
+async function aiTurnAnimated(){
+  busy=true; render();
+  const myG=G, p=G.p[G.cur]; let guard=0;
+  await sleep(450);
+  while(G===myG && !G.over && guard++<100){
+    const a=aiAct(G,p); if(!a) break;
+    if(!doAction(G,p,a)) break;
+    await flush(); await sleep(380);
+  }
+  if(G!==myG) return;
+  if(!G.over){ await sleep(300); if(G!==myG) return; endTurn(G); await flush(); }
+  if(G!==myG) return;
+  busy=false;
+  afterTurnChange();
+}
+async function humanPlay(uid){
+  if(busy) return; const p=G.p[G.cur]; const c=p.hand.find(x=>x.uid===uid); if(!c||p.ai) return;
+  let prm={};
+  if(c.id==='recall'){
+    const d=await chooseCards({title:'归位：选 2 张手牌弃掉',cards:p.hand.filter(x=>x.uid!==uid),n:2}); if(!d) return;
+    const t=recallTargets(p).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
+    const pk=await chooseCards({title:'选 1 张专属武器拿到手上',cards:t,n:1}); if(!pk) return;
+    prm={discards:d,pick:pk[0]};
+  }
+  busy=true; playCard(G,p,uid,prm); await flush(); busy=false; render();
+  if(G.over) showResult();
+}
+async function humanSkill(id){
+  if(busy) return; const p=G.p[G.cur]; let prm={};
+  if(id==='storm'){ const d=await chooseCards({title:'雷暴之神：选 2 张手牌放逐',cards:p.hand,n:2}); if(!d) return; prm={cards:d}; }
+  if(id==='curse'){ const d=await chooseCards({title:'毒咒交换：选 1 张非毒药手牌弃掉',cards:p.hand.filter(c=>c.id!=='poison'),n:1}); if(!d) return; prm={card:d[0]}; }
+  if(id==='feed'){
+    const need=feedNeeds(G); prm={discards:{}};
+    for(const q of G.p){
+      if(need[q.i]<=0||q.ai) continue;
+      if(q!==p && MODE==='hot') await passScreen(q,`${q.name}：阿努比斯发动了称心喂兽，你要选 ${need[q.i]} 张弃掉`);
+      const d=await chooseCards({title:`${q.name}：选 ${need[q.i]} 张弃掉`,cards:q.hand,n:need[q.i],noCancel:q!==p});
+      if(!d) return; prm.discards[q.i]=d;
+      if(q!==p && MODE==='hot') await passScreen(p,`把设备交回 ${p.name}`);
+    }
+  }
+  busy=true; useSkill(G,p,id,prm); await flush(); busy=false; render();
+  if(G.over) showResult();
+}
+$('#endBtn').onclick=async()=>{
+  if(busy||!G) return; const p=G.p[G.cur]; if(!canEndTurn(G,p).ok) return;
+  busy=true; endTurn(G); await flush(); busy=false; afterTurnChange();
+};
+function showResult(){
+  const r=document.createElement('div'); r.className='result';
+  const w=G.winner==null?'平局':`${G.p[G.winner].name} 获胜`;
+  r.innerHTML=`<div class="box"><div class="t">${esc(w)}</div><div style="color:var(--dim);margin-bottom:14px">${esc(G.cause||'')} · 第 ${G.round} 回合</div><button class="primary" id="againBtn">再来一局</button> <button id="backBtn">返回选人</button> <button id="stayBtn">看记录</button></div>`;
+  $('#board').appendChild(r);
+  r.querySelector('#againBtn').onclick=()=>{ r.remove(); startGame(); };
+  r.querySelector('#backBtn').onclick=()=>{ r.remove(); G=null; $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); $('#menuBtn').classList.add('hidden'); };
+  r.querySelector('#stayBtn').onclick=()=>r.remove();
+}
+$('#copyLog').onclick=()=>{ if(!G) return; navigator.clipboard.writeText(G.logs.map(l=>l.text).join('\n')).then(()=>{ $('#copyLog').textContent='已复制'; setTimeout(()=>$('#copyLog').textContent='复制',1200); }); };
+
+// ---------- modals ----------
+function modal(html){ const o=document.createElement('div'); o.className='overlay'; o.innerHTML=`<div class="modal">${html}</div>`; document.body.appendChild(o); return o; }
+function chooseCards({title,cards,n,noCancel}){
+  return new Promise(res=>{
+    const sel=new Set();
+    const o=modal(`<h3>${esc(title)}</h3><div class="cards">${cards.map(c=>cardHTML(c,'mini')).join('')}</div><div class="acts">${noCancel?'':'<button id="cx">取消</button>'}<button class="primary" id="ok" disabled>确定（0/${n}）</button></div>`);
+    o.querySelectorAll('.card').forEach(el=>{ el.onclick=()=>{ const u=+el.dataset.uid;
+      if(sel.has(u)) sel.delete(u); else { if(sel.size>=n) return; sel.add(u); }
+      el.classList.toggle('sel',sel.has(u)); const b=o.querySelector('#ok'); b.disabled=sel.size!==n; b.textContent=`确定（${sel.size}/${n}）`; }; });
+    o.querySelector('#ok').onclick=()=>{ o.remove(); res([...sel]); };
+    const cx=o.querySelector('#cx'); if(cx) cx.onclick=()=>{ o.remove(); res(null); };
+  });
+}
+function passScreen(p,msg){
+  return new Promise(res=>{
+    $('#hand').innerHTML='';
+    const o=modal(`<div class="pass"><div class="big">轮到 ${esc(p.name)}</div><div style="color:var(--dim);margin-bottom:16px">${esc(msg||'请把屏幕交给对方，对方回避后再点开始。')}</div><button class="primary" id="go">我准备好了</button></div>`);
+    o.style.background='#07090d';
+    o.querySelector('#go').onclick=()=>{ o.remove(); res(); };
+  });
+}
+function showPile(pi,kind){
+  if(kind==='deck'){ return; }
+  const p=G.p[pi]; const arr=(kind==='discard'?p.discard:p.exile).slice().reverse();
+  const o=modal(`<h3>${esc(p.name)} 的${kind==='discard'?'弃牌堆（左边是最上面）':'放逐区'} · ${arr.length} 张</h3><div class="cards">${arr.map(c=>cardHTML(c,'mini')).join('')||'<span style="color:var(--dim)">空</span>'}</div><div class="acts"><button id="cl">关闭</button></div>`);
+  o.querySelector('#cl').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); };
+}
+$('#rulesBtn').onclick=()=>{
+  const o=modal(`<div class="rules"><h3>规则速查（v0.2）</h3>
+  <h4>卡组与开局</h4>英雄单独放，其余 50 张。v0.2：血量 ×2，每回合最多 1 张雷霆一击（选人页面可以改）。掷骰定先手；先手第一回合不能攻击、不能用决意。开局摸 5，每个自己的回合开始摸 2。手牌无上限。牌库空了还要抽 → 受到等于血量上限的伤害（无法减免）。
+  <h4>回合</h4>1 回合 = 双方各走一次。自己回合：开始（中毒结算、被动）→ 抽牌 → 出牌（不限张数；决意每回合 1 张；技能按次数）→ 结束（自己身上的状态 -1 回合）。
+  <h4>伤害三类</h4><table><tr><th>类型</th><th>攻击类加成/减免</th><th>通用减免（头环）</th></tr><tr><td>攻击</td><td>✓</td><td>✓</td></tr><tr><td>伤害</td><td>✗</td><td>✓</td></tr><tr><td>扣除血量</td><td>✗</td><td>✗</td></tr></table>
+  装备上的"攻击 +X"只加在【攻击】牌（攻击、雷霆一击）上。技能攻击（泛滥季、圣光）算攻击，但不暴击、不吃装备加成。
+  <h4>结算顺序</h4>基础 → 装备/复仇加成 → 暴击 +20（阿喀琉斯之踵再 +20）→ 判断无法减免 → 防御 → 铜墙铁壁 → 冥河/战袍 → 头环 → 最低 0。右侧记录里每次攻击都有完整算式。
+  <h4>装备栏</h4>1 个装备栏 + 2 把单手武器或 1 把双手武器。新装备替换旧的。带英雄名的装备只能该英雄用。
+  <h4>状态</h4>控制类没写时长默认 1 回合，覆盖受害者接下来的自己回合。中毒每层 10/回合，最多 6 层，3 回合。施加在自己回合时，当前回合不算。
+  </div><div class="acts"><button id="cl">关闭</button></div>`);
+  o.querySelector('#cl').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); };
+};
+
+// ---------- balance sim ----------
+$('#simBtn').onclick=()=>{
+  const opts=['all',...HERO_KEYS].map(h=>`<option value="${h}">${h==='all'?'全部英雄':HEROES[h].name}</option>`).join('');
+  const o=modal(`<h3>平衡测试（AI vs AI 批量模拟）</h3><div style="margin-bottom:6px">当前规则：${rulesLabel()}（在选人页面改）</div>
+    <div style="color:var(--dim);font-size:13px">两边都用同一个简单 AI，结果反映的是"规则 + 这个 AI"下的强弱，不是绝对强度。AI 很弱时，依赖操作的英雄会被低估。</div>
+    <div class="row">A <select id="sa">${opts}</select> vs B <select id="sb">${opts}</select>　每组 <input id="sn" type="number" value="100" min="10" max="2000" style="width:80px"> 局 <button class="primary" id="run">开始</button></div>
+    <div class="progress"><div id="pg"></div></div><div id="sout"></div><div class="acts"><button id="cl">关闭</button></div>`);
+  let stop=false;
+  o.querySelector('#cl').onclick=()=>{ stop=true; o.remove(); };
+  o.querySelector('#run').onclick=async()=>{
+    const A=o.querySelector('#sa').value, B=o.querySelector('#sb').value, N=Math.max(10,Math.min(2000,+o.querySelector('#sn').value||100));
+    const as=A==='all'?HERO_KEYS:[A], bs=B==='all'?HERO_KEYS:[B];
+    const pairs=[]; as.forEach(a=>bs.forEach(b=>pairs.push([a,b])));
+    const total=pairs.length*N; let done=0;
+    const M={}; const tot={}; HERO_KEYS.forEach(h=>tot[h]={w:0,g:0});
+    let firstWins=0, decided=0, rounds=0, causes={};
+    o.querySelector('#run').disabled=true;
+    for(const [a,b] of pairs){
+      const r={w:0,l:0,d:0};
+      for(let k=0;k<N;k++){
+        if(stop) return;
+        const s=simulate(a,b);
+        rounds+=s.rounds; causes[s.cause]=(causes[s.cause]||0)+1;
+        if(s.winner==null) r.d++; else { decided++; if(s.winner===s.first) firstWins++; if(s.winner===0) r.w++; else r.l++; }
+        if(a!==b){ tot[a].g++; tot[b].g++; if(s.winner===0) tot[a].w++; else if(s.winner===1) tot[b].w++; }
+        if(++done%40===0){ o.querySelector('#pg').style.width=(done/total*100)+'%'; await new Promise(r=>setTimeout(r,0)); }
+      }
+      M[a+'|'+b]=r;
+    }
+    o.querySelector('#pg').style.width='100%';
+    const pct=(x,n)=>n?Math.round(x/n*100)+'%':'—';
+    let html=`<div style="margin-top:6px">共 ${total} 局 · 平均 ${(rounds/total).toFixed(1)} 回合 · 先手胜率 ${pct(firstWins,decided)}</div>`;
+    html+=`<div style="color:var(--dim);font-size:12px">结束原因：${Object.entries(causes).sort((x,y)=>y[1]-x[1]).map(([c,n])=>`${c} ${pct(n,total)}`).join(' · ')}</div>`;
+    if(pairs.length===1){ const r=M[pairs[0].join('|')]; html+=`<div style="font-size:16px;margin-top:8px">${HEROES[pairs[0][0]].name} 胜 ${pct(r.w,N)} · ${HEROES[pairs[0][1]].name} 胜 ${pct(r.l,N)} · 平 ${pct(r.d,N)}</div>`; }
+    else {
+      const rank=HERO_KEYS.filter(h=>tot[h].g).sort((x,y)=>tot[y].w/tot[y].g-tot[x].w/tot[x].g);
+      if(rank.length) html+=`<div style="margin-top:8px"><b>总胜率（不含同英雄对局）</b>：${rank.map(h=>`${HEROES[h].name} ${pct(tot[h].w,tot[h].g)}`).join(' · ')}</div>`;
+      html+=`<table class="sim"><tr><th>A＼B</th>${bs.map(b=>`<th>${HEROES[b].name}</th>`).join('')}</tr>`+
+        as.map(a=>`<tr><th>${HEROES[a].name}</th>${bs.map(b=>{ const r=M[a+'|'+b]; const v=r.w/N; const c=`hsl(${Math.round(v*120)},45%,${a===b?18:24}%)`; return `<td style="background:${c}" title="A 胜 ${r.w} / 负 ${r.l} / 平 ${r.d}">${pct(r.w,N)}</td>`; }).join('')}</tr>`).join('')+'</table>';
+      html+=`<div style="color:var(--dim);font-size:12px;margin-top:4px">格子 = 行英雄（A）对列英雄（B）的胜率。</div>`;
+    }
+    o.querySelector('#sout').innerHTML=html; o.querySelector('#run').disabled=false;
+  };
+};
+
+applyRuleUI(true);
+</script>
+</body>
+</html>
