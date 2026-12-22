@@ -359,7 +359,7 @@ const cloneTW = o => Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Array.
 const TW_ORIG = cloneTW(TW);
 const HP_ORIG = Object.fromEntries(HERO_KEYS.map(h=>[h,HEROES[h].hp]));
 const BAL = {"eaBonus": 10, "stormFaces": [4, 5, 6], "stormCost": 1, "mjolnir": 20, "medeaPoisonLayers": 2, "chaosDoubles": false, "envyGap": 50};
-const BAL_HP = {"gilgamesh": 490, "yandi": 550, "achilles": 460, "thor": 280, "boreas": 170, "medea": 490, "hapi": 490, "horus": 460, "set": 360, "anubis": 530, "osiris": 430};
+const BAL_HP = {"gilgamesh": 480, "yandi": 530, "achilles": 430, "thor": 320, "boreas": 170, "medea": 470, "hapi": 440, "horus": 420, "set": 350, "anubis": 550, "osiris": 470};
 let NUMS = 'bal';
 function setNums(v){
   NUMS=v; for(const k in TW) delete TW[k]; Object.assign(TW, cloneTW(TW_ORIG));
@@ -615,16 +615,16 @@ const LIMIT2 = ['torch','waterskin','frostvial','talisman','scout','outfit','ral
 let CHARGE_MAX = 5, CHARGE_BUY = 2;
 Object.assign(TW,{defAmt:20,wallAmt:20,herbAmt:20,pharmaAmt:40,koDraw:2}); Object.assign(TW_ORIG,{defAmt:20,wallAmt:20,herbAmt:20,pharmaAmt:40,koDraw:2});
 const eqCount = p => (p.gear?1:0)+p.weapons.length;
-// 每个英雄 2 招：cost = 需要的蓄力（不消耗，除非 spend）
+// 每个英雄 2 招：cost = 需要的蓄力；重招（每个英雄的第 2 招）用完扣掉这么多，轻招不扣
 const MOVES = {
   gilgamesh:[{id:'mv_volley',name:'宝库齐射',en:'Treasury Volley',cost:1,base:15,hits:p=>1+eqCount(p),t:'(1 + 已装备数) 次 15 伤害（强化只加在第 1 次）',te:'(1 + gear equipped) hits of 15 (boosts apply to the first hit)'},
              {id:'mv_order',name:'王之号令',en:"King's Command",cost:3,base:70,bonus:(G,p,o)=>10*eqCount(p),t:'70，每件已装备的装备 +10',te:'70, +10 per gear equipped'}],
   yandi:[{id:'mv_flame',name:'炎帝之火',en:'Flame of Yan',cost:1,base:30,el:'fire',t:'30，火元素',te:'30, Fire'},
-         {id:'mv_blaze',name:'焚山',en:'Mountain Blaze',cost:3,base:80,el:'fire',spend:1,t:'80，火元素，弃 1 蓄力',te:'80, Fire, lose 1 charge'}],
+         {id:'mv_blaze',name:'焚山',en:'Mountain Blaze',cost:3,base:80,el:'fire',t:'80，火元素',te:'80, Fire'}],
   achilles:[{id:'mv_charge',name:'冲锋',en:'Charge',cost:1,base:40,crit:true,t:'40，可暴击',te:'40, can crit'},
             {id:'mv_spear',name:'佩利翁长矛',en:'Pelian Spear',cost:3,base:90,crit:true,t:'90，可暴击',te:'90, can crit'}],
   thor:[{id:'mv_throw',name:'掷锤',en:'Hammer Throw',cost:2,base:40,el:'thunder',bonus:(G,p,o)=>o.st['麻痹']?30:0,t:'40，雷元素；敌方麻痹时 +30',te:'40, Thunder; +30 if the enemy is Paralyzed'},
-        {id:'mv_ragnarok',name:'诸神黄昏',en:'Ragnarök',cost:4,base:110,el:'thunder',spend:2,t:'110，雷元素，弃 2 蓄力',te:'110, Thunder, lose 2 charge'}],
+        {id:'mv_ragnarok',name:'诸神黄昏',en:'Ragnarök',cost:4,base:110,el:'thunder',t:'110，雷元素',te:'110, Thunder'}],
   boreas:[{id:'mv_shard',name:'冰刃',en:'Ice Blade',cost:1,base:20,el:'ice',bonus:(G,p,o)=>o.st['冰冻']?30:0,t:'20，冰元素；敌方冰冻时 +30',te:'20, Ice; +30 if the enemy is Frozen'},
           {id:'mv_storm',name:'极北风暴',en:'Polar Storm',cost:3,base:60,el:'ice',bench:10,t:'60，冰元素；对方每个后备英雄 10',te:'60, Ice; 10 to each enemy benched hero'}],
   medea:[{id:'mv_knife',name:'背叛之刃',en:'Betrayal Blade',cost:1,base:20,bonus:(G,p,o)=>o.st['中毒']?10*o.st['中毒'].layers:0,t:'20，敌方每层中毒 +10',te:'20, +10 per enemy Poison layer'},
@@ -640,7 +640,8 @@ const MOVES = {
   osiris:[{id:'mv_judge',name:'审判',en:'Judgment',cost:1,base:30,t:'30',te:'30'},
           {id:'mv_verdict',name:'冥府审判',en:'Verdict of the Underworld',cost:3,base:70,after:(G,p,o)=>heal(G,p,30,'冥府审判','Verdict of the Underworld'),t:'70，然后自己回复 30',te:'70, then heal 30'}],
 };
-for(const h in MOVES) for(const M of MOVES[h]) NAME_EN[M.name]=M.en;
+for(const h in MOVES){ for(const M of MOVES[h]) NAME_EN[M.name]=M.en;
+  const H=MOVES[h][1]; H.heavy=true; H.spend=H.cost; H.t+=`。用完扣 ${H.cost} 蓄力`; H.te+=`. Spends ${H.cost} charge`; }
 NAME_EN['肢解反噬']='Dismember recoil'; NAME_EN['强化']='Boost'; NAME_EN['击倒奖励']='Knockout reward';
 const moveName = M => LANG==='en'?M.en:M.name;
 const moveText = M => LANG==='en'?M.te:M.t;
@@ -649,7 +650,7 @@ const RETIRED = ['g_volley','y_flame','a_charge','a_spear','t_throw','t_ragnarok
 RETIRED.forEach(id=>{ delete CARDS[id]; });
 // 新卡
 CARDS.callout={name:'点名',type:'decision',tags:[],val:3,cost:0,text:'把对方一个后备英雄换上来出战（对方原来的出战英雄去后备）。',en:'Call Out',textEn:"Swap one of the enemy's benched heroes into play (their hero in play goes to the bench)."};
-CARDS.fullprep={name:'全力准备',type:'decision',tags:[],val:4,cost:0,text:'给己方一个英雄 +2 蓄力。',en:'All-Out Preparation',textEn:'Give one of your heroes +2 charge.'};
+CARDS.fullprep={name:'全力准备',type:'decision',tags:[],val:4,cost:0,text:'给己方一个英雄 +2 蓄力。本回合不能用重招。',en:'All-Out Preparation',textEn:'Give one of your heroes +2 charge. You cannot use a heavy move this turn.'};
 CARDS.drain={name:'卸力',type:'action',tags:[],val:3,cost:2,text:'对方出战英雄 -1 蓄力。',en:'Disarm',textEn:"The enemy's hero in play loses 1 charge."};
 LIMIT2.push('drain');
 // 攻击牌 → 强化
@@ -691,6 +692,7 @@ function moveCheck(G,p,i){
   if(p.noAttack) return no(tr('先手第一回合不能出招','First player cannot use a move on turn 1'));
   const b=blocked(p,'action'); if(b) return no(tr(`【${b}】中，不能出招`,`${nm(b,'en')}: cannot use moves`));
   if(p.hero==='boreas'||(p.uses&&p.uses.north)){ const ce=canEndTurn(G,p); if(!ce.ok) return ce; }
+  if(M.heavy&&p.noHeavy) return no(tr('本回合用过全力准备，不能用重招','You played All-Out Preparation: no heavy move this turn'));
   if((p.charge||0)<M.cost) return no(tr(`蓄力不够（要 ${M.cost}，有 ${p.charge||0}）`,`Not enough charge (needs ${M.cost}, have ${p.charge||0})`));
   return OK;
 }
@@ -719,7 +721,7 @@ function useMove(G,p,i){
   if(M.el&&!G.over&&!o.koPending) applyEl(G,p,o,M.el);
   if(M.bench&&!G.over) benchHit(G,o,M.bench,M.name);
   if(M.after&&!G.over) M.after(G,p,o);
-  if(M.spend) p.charge=Math.max(0,(p.charge||0)-M.spend);
+  if(M.spend&&!p.koPending){ p.charge=Math.max(0,(p.charge||0)-M.spend); log(G,l=>l==='en'?`${pn(p,l)} spends ${M.spend} charge (${p.charge} left)`:`${p.name} 用掉 ${M.spend} 蓄力（剩 ${p.charge}）`,'dim'); }
   p.boost={add:0,crit:false,noCrit:false};
   return true;
 }
@@ -847,7 +849,7 @@ function buildDeck(h,comp){
 let UID = 1;
 // ---------- v0.4 3v3：后备区、撤退、击倒换人 ----------
 let TEAM_HP = 0.5;   // 3v3 时每个英雄的血量倍数
-let TEAM_ADJ = {"gilgamesh": 1.1, "yandi": 0.95, "achilles": 0.95, "thor": 1.1, "boreas": 1.35, "medea": 1, "hapi": 0.75, "horus": 0.9, "set": 1.1, "anubis": 0.95, "osiris": 1.05};   // 3v3 里每个英雄的额外血量系数（3v3 单独平衡）
+let TEAM_ADJ = {"gilgamesh": 1.2, "yandi": 0.95, "achilles": 0.95, "thor": 1, "boreas": 1.35, "medea": 1, "hapi": 0.85, "horus": 0.95, "set": 1.05, "anubis": 0.95, "osiris": 1};   // 3v3 里每个英雄的额外血量系数（3v3 单独平衡）
 const HERO_FIELDS = ['hero','name','nameEn','hp','maxHp','st','revenge','envy','def','wall','gear','weapons','once','charge'];
 const RETREAT_COST = {gilgamesh:2,anubis:2,osiris:2};
 const retreatCost = h => RETREAT_COST[h]||1;
@@ -1070,7 +1072,7 @@ const qualTablet = p => ['美索不达米亚','巴比伦','神性'].every(t=>HER
 function startTurn(G){
   if(G.over) return;
   const p=G.p[G.cur];
-  p.turns++; G.turnNo++; p.uses={}; p.decisionUsed=false; p.wall=false; p.retreated=false; (p.bench||[]).forEach(b=>{ b.wall=false; }); p._ai={}; p.atkPlayed=0; p.thunderPlayed=0; p.moved=false; p.chargedFree=false; p.chargedPaid=false; p.boost={add:0,crit:false,noCrit:false};
+  p.turns++; G.turnNo++; p.uses={}; p.decisionUsed=false; p.wall=false; p.retreated=false; (p.bench||[]).forEach(b=>{ b.wall=false; }); p._ai={}; p.atkPlayed=0; p.thunderPlayed=0; p.moved=false; p.chargedFree=false; p.chargedPaid=false; p.noHeavy=false; p.boost={add:0,crit:false,noCrit:false};
   p.ap=Math.min(AP_MAX,(p.ap||0)+AP_REC);
   if(p.tenacity>0) p.tenacity--;
   const firstTurn = G.turnNo===1;
@@ -1185,7 +1187,7 @@ function playCard0(G,p,uid,prm={}){
     case 'drain': o.charge=Math.max(0,(o.charge||0)-1); log(G,l=>l==='en'?`${pn(o,l)} loses 1 charge (${o.charge})`:`${o.name} 蓄力 -1（${o.charge}）`,'skill'); break;
     case 'callout': { const ob=o.bench||[]; let k=prm.idx; if(!(k>=0&&k<ob.length)) k=aiCalloutIdx(G,p); const outZh=o.name,outEn=o.nameEn; swapActive(o,k);
       log(G,l=>l==='en'?`${outEn} is pulled back; ${o.nameEn} is called out`:`${outZh} 被换下，${o.name} 被点名上场`,'skill'); ev(G,{t:'switch',pi:o.i,hp:o.hp,maxHp:o.maxHp}); break; }
-    case 'fullprep': { let t=prm.target; const ok=t2=>{ const h=heroOf(p,t2); return h&&(h.charge||0)<CHARGE_MAX; }; if(t==null||!ok(t)) t=aiChargeTarget(G,p); if(!ok(t)) t=-1; const h=heroOf(p,t); h.charge=Math.min(CHARGE_MAX,(h.charge||0)+2);
+    case 'fullprep': { p.noHeavy=true; let t=prm.target; const ok=t2=>{ const h=heroOf(p,t2); return h&&(h.charge||0)<CHARGE_MAX; }; if(t==null||!ok(t)) t=aiChargeTarget(G,p); if(!ok(t)) t=-1; const h=heroOf(p,t); h.charge=Math.min(CHARGE_MAX,(h.charge||0)+2);
       log(G,l=>l==='en'?`${h.nameEn} charge → ${h.charge}`:`${h.name} 蓄力 → ${h.charge}`,'buff'); ev(G,{t:'charge',pi:p.i,bench:t>=0}); break; }
     case 'defend': p.def+=TW.defAmt; log(G,l=>l==='en'?`${pn(p,l)}: next attack taken -${p.def}`:`${p.name} 下一次受到的攻击 -${p.def}`,'buff'); ev(G,{t:'buff',pi:p.i,text:'防御'}); break;
     case 'wall': p.wall=true; p.skipDraw=true; log(G,l=>l==='en'?`${pn(p,l)} Iron Wall: each attack taken -${TW.wallAmt} until their next turn; skips next draw`:`${p.name} 铜墙铁壁：直到下回合开始，每次受到的攻击 -${TW.wallAmt}；下回合不抽牌`,'buff'); ev(G,{t:'buff',pi:p.i,text:'铜墙铁壁'}); break;
@@ -1335,8 +1337,9 @@ function aiChargeTarget(G,p){
 }
 function aiCalloutIdx(G,p){ const o=opp(G,p); let best=0, sc=-1e9;
   (o.bench||[]).forEach((h,k)=>{ const s=(h.charge||0)*15-h.hp; if(s>sc){ sc=s; best=k; } }); return best; }
+let AI_SPEND=6;   // AI 觉得 1 点蓄力值多少伤害
 function aiBestMove(G,p){ let best=null;
-  (MOVES[p.hero]||[]).forEach((M,i)=>{ if(!moveCheck(G,p,i).ok) return; const v=moveNet(G,p,i)+(M.el?elBonus(G,p,opp(G,p),M.el,0):0)-(M.spend?8*M.spend:0); if(!best||v>best.v) best={i,v,d:moveNet(G,p,i)}; });
+  (MOVES[p.hero]||[]).forEach((M,i)=>{ if(!moveCheck(G,p,i).ok) return; const v=moveNet(G,p,i)+(M.el?elBonus(G,p,opp(G,p),M.el,0):0)-(M.spend&&moveNet(G,p,i)<opp(G,p).hp?AI_SPEND*M.spend:0); if(!best||v>best.v) best={i,v,d:moveNet(G,p,i)}; });
   return best; }
 function aiAct(G,p){
   if(p.moved) return null;
@@ -1377,7 +1380,7 @@ function aiAct(G,p){
     if(p.deck.length<=4) c=find('tenacity')||find('sustain');
     if(!c && Object.keys(p.st).some(n=>STATUS[n]&&STATUS[n].kind==='ctrl')) c=find('iron');
     if(!c && find('callout') && !p.noAttack){ const bm=aiBestMove(G,p); const k=aiCalloutIdx(G,p); const t=(o.bench||[])[k]; if(t&&bm&&(bm.d>=t.hp||(t.charge||0)>=heavyCost(t.hero))&&!(bm.d>=o.hp)) return play(find('callout'),{idx:k}); }
-    if(!c && find('fullprep')){ const t=aiChargeTarget(G,p); const h=heroOf(p,t); if(h&&(h.charge||0)+2<=heavyCost(h.hero)+1) return play(find('fullprep'),{target:t}); }
+    if(!c && find('fullprep')){ const t=aiChargeTarget(G,p); const h=heroOf(p,t); const now=aiBestMove(G,p); if(h&&(h.charge||0)+2<=heavyCost(h.hero)+1&&!(now&&MOVES[p.hero][now.i].heavy)) return play(find('fullprep'),{target:t}); }
     if(!c && p.hand.length<=2 && o.hand.length>=5) c=find('reshuffle');
     if(!c && p.hand.length<=1) c=find('restart');
     if(!c && p.deck.length>6) c=find('insight')||find('prepare');
@@ -1415,7 +1418,7 @@ function aiAct(G,p){
     cands.sort((x,y)=>y.d/Math.max(1,y.cost)-x.d/Math.max(1,x.cost));
     if(cands.length && cands[0].d/Math.max(1,cands[0].cost)>=10 && p.ap-cands[0].cost>=0) return cands[0].a;
     // 出招前：多蓄 1 点能换成更强的招式就买
-    if(!p.chargedPaid && chargeCheck(G,p,-1,true).ok){ const now=aiBestMove(G,p); const nx=MOVES[p.hero].findIndex(M=>M.cost===(p.charge||0)+1);
+    if(!p.chargedPaid && chargeCheck(G,p,-1,true).ok){ const now=aiBestMove(G,p); const nx=MOVES[p.hero].findIndex(M=>M.cost===(p.charge||0)+1&&!(M.heavy&&p.noHeavy));
       if(nx>=0 && !blocked(p,'action') && (!now || MOVES[p.hero][nx].base > (now.d||0)+15)) return {k:'charge',t:-1,paid:true}; }
     // 强化：能凑出击倒就全上；否则有多余行动点再上
     const bm=aiBestMove(G,p);
@@ -1636,7 +1639,7 @@ function slotHTML(lab,c){
 function movesHTML(p,btn){
   const ms=(MOVES[p.hero]||[]).map((M,i)=>{ const chk=moveCheck(G,p,i), est=moveNet(G,p,i), kill=est>=opp(G,p).hp;
     const tip=`${moveName(M)}（${tr('需要','needs')} ${M.cost} ${tr('蓄力','charge')}）\n${moveText(M)}\n${tr('预计伤害','Estimated damage')} ≈ ${est}${tr('（没算暴击和对方盖着的牌）',' (excludes crits and Set cards)')}\n${tr('出招后回合结束。','Using a move ends your turn.')}`+(btn&&!chk.ok&&chk.why?'\n✗ '+chk.why:'');
-    const inner=`${esc(moveName(M))} <b>${M.cost}</b>${tr('蓄',' chg')} · ≈${est}${kill?` <b>${tr('可击倒','KO')}</b>`:''}`;
+    const inner=`${esc(moveName(M))} <b>${M.cost}</b>${M.heavy?tr('蓄·扣',' chg, spent'):tr('蓄',' chg')} · ≈${est}${kill?` <b>${tr('可击倒','KO')}</b>`:''}`;
     return btn?`<button class="mv" data-move="${i}" ${chk.ok?'':'disabled'} title="${esc(tip)}">${inner}</button>`:`<span class="mv" title="${esc(tip)}">${inner}</span>`; });
   return ms.join('');
 }
@@ -1680,7 +1683,7 @@ function zoneHTML(p,isBottom){
       <div class="tags">${H.tags.map(br).join('')}</div>
       <div class="hpbar" id="hp${p.i}"><div class="ghost" style="width:${hpPct}%"></div><div class="fill ${hpPct<30?'low':''}" style="width:${hpPct}%"></div><span>${shownHp[p.i]} / ${p.maxHp}</span></div>
       <div class="ap" title="${esc(tr(`行动点：每回合恢复 ${AP_REC}，最多存 ${AP_MAX}`,`Action points: +${AP_REC} per turn, up to ${AP_MAX} stored`))}">${tr('行动点','AP')} ${Array.from({length:AP_MAX},(_,k)=>`<i class="${k<(p.ap||0)?'on':''}"></i>`).join('')} ${p.ap||0}/${AP_MAX}</div>
-      <div class="chg" title="${esc(tr(`蓄力：留在英雄身上，招式需要的蓄力够了才能用（不消耗）。每回合 1 次弃 1 张手牌蓄力，另外可以花 ${CHARGE_BUY} 行动点再蓄 1 次。最多 ${CHARGE_MAX}。`,`Charge stays on the hero; a move needs enough charge (it is not spent). Once per turn discard a card to charge, and once more for ${CHARGE_BUY} AP. Up to ${CHARGE_MAX}.`))}">${tr('蓄力','Charge')} ${Array.from({length:CHARGE_MAX},(_,k)=>`<i class="${k<(p.charge||0)?'on':''}"></i>`).join('')} ${p.charge||0}/${CHARGE_MAX} ${chargeBtns(p,showSkillButtons)}${p.boost&&p.boost.add?` <span class="badge buff">${tr(`本回合招式 +${p.boost.add}`,`Move +${p.boost.add} this turn`)}</span>`:''}</div>
+      <div class="chg" title="${esc(tr(`蓄力：留在英雄身上，招式需要的蓄力够了才能用。轻招不扣蓄力，重招用完扣掉。每回合 1 次弃 1 张手牌蓄力，另外可以花 ${CHARGE_BUY} 行动点再蓄 1 次。最多 ${CHARGE_MAX}。`,`Charge stays on the hero; a move needs enough charge. Light moves keep it; heavy moves spend it. Once per turn discard a card to charge, and once more for ${CHARGE_BUY} AP. Up to ${CHARGE_MAX}.`))}">${tr('蓄力','Charge')} ${Array.from({length:CHARGE_MAX},(_,k)=>`<i class="${k<(p.charge||0)?'on':''}"></i>`).join('')} ${p.charge||0}/${CHARGE_MAX} ${chargeBtns(p,showSkillButtons)}${p.boost&&p.boost.add?` <span class="badge buff">${tr(`本回合招式 +${p.boost.add}`,`Move +${p.boost.add} this turn`)}</span>`:''}</div>
       <div class="badges">${badgesHTML(p)}</div>
     </div></div>
     <div class="side2">
@@ -2049,7 +2052,7 @@ function showPile(pi,kind){
 }
 $('#rulesBtn').onclick=()=>{
   const zh=`<h3>规则速查</h3>
-  <h4>核心：蓄力和招式</h4>伤害主要来自英雄自己的<b>招式</b>（每个英雄 2 招，悬停看效果）。招式需要英雄身上的<b>蓄力</b>够数才能用，用了不消耗（写了「弃 X 蓄力」的除外）。每回合 1 次<b>弃 1 张手牌蓄力</b>，另外可以花 2 行动点再蓄 1 次，出战或后备英雄都能蓄，最多 5，换人时跟着英雄走。<b>每回合只能出 1 招，出招后回合直接结束</b>，所以先蓄力、出强化牌、换人、用技能，最后出招。攻击、雷霆一击是<b>强化牌</b>：本回合招式 +20（可暴击）、+50（不能暴击）。装备上写「招式 +X」的加在招式上。击倒对方一个英雄（包括后备被打死）时<b>抽 2 张</b>。
+  <h4>核心：蓄力和招式</h4>伤害主要来自英雄自己的<b>招式</b>（每个英雄 2 招，悬停看效果）。招式需要英雄身上的<b>蓄力</b>够数才能用，<b>轻招</b>（第 1 招）用了不扣，<b>重招</b>（第 2 招）用完扣掉所需的蓄力。每回合 1 次<b>弃 1 张手牌蓄力</b>，另外可以花 2 行动点再蓄 1 次，出战或后备英雄都能蓄，最多 5，换人时跟着英雄走。<b>每回合只能出 1 招，出招后回合直接结束</b>，所以先蓄力、出强化牌、换人、用技能，最后出招。攻击、雷霆一击是<b>强化牌</b>：本回合招式 +20（可暴击）、+50（不能暴击）。装备上写「招式 +X」的加在招式上。击倒对方一个英雄（包括后备被打死）时<b>抽 2 张</b>。
   <h4>卡组与开局</h4>英雄单独放，其余 50 张，其中可以带本英雄的专属牌（每种最多 2 张）。<b>行动点</b>：每回合开始 +4，最多存 6；出牌和主动技能都要花行动点（卡牌右上角的数字），决意牌 0 点。掷骰定先手；先手第一回合不能攻击、不能用决意。开局摸 6，每个自己的回合开始摸 2。手牌无上限。牌库空了还要抽 → 受到等于血量上限的伤害（无法减免）。
   <h4>回合</h4>1 回合 = 双方各走一次。自己回合：开始（中毒结算、被动）→ 抽牌 → 出牌（行动点够就能出；决意每回合 1 张；技能按次数）→ 结束（自己身上的状态 -1 回合）。
   <h4>伤害三类</h4><table><tr><th>类型</th><th>攻击类加成/减免</th><th>通用减免（头环）</th></tr><tr><td>攻击</td><td>✓</td><td>✓</td></tr><tr><td>伤害</td><td>✗</td><td>✓</td></tr><tr><td>扣除血量</td><td>✗</td><td>✗</td></tr></table>
@@ -2062,7 +2065,7 @@ $('#rulesBtn').onclick=()=>{
   <h4>3v3</h4>每边 3 个不同的英雄：1 个出战，2 个在后备。卡组 50 张由三人的预设卡组合成；专属牌和带英雄名的装备只有那个英雄在场上时能用。只有出战英雄能被攻击、能用主动技能和被动技能。后备英雄的状态冻结（不结算、不减回合）。<b>撤退</b>：每回合 1 次，花行动点（吉尔伽美什、阿努比斯、奥西里斯 2 点，其他 1 点），和一个后备英雄交换；撤退时解除减速、受限，其余状态保留。定身、冰冻、麻痹、压制、封印、放逐时不能撤退。装备跟着英雄走。出战英雄被击倒：装备进弃牌堆，选一个后备英雄上场（不花点）。对方三个英雄全部被击倒就赢。3v3 的血量约是 1v1 的一半，而且单独平衡过。护主、陷坑两张反应牌是给 3v3 用的。
   <h4>过牌和检索</h4>博学、重整（决意）；背包、侦察、整备、召集（行动）。元素牌、侦察、整备、召集每种最多 2 张，背包最多 4 张。`;
   const en=`<h3>Rules summary</h3>
-  <h4>Core: charge and moves</h4>Damage mostly comes from each hero's own <b>moves</b> (2 per hero; hover to read them). A move needs enough <b>charge</b> on the hero and does not spend it (unless it says "lose X charge"). Once per turn you can <b>discard a card to charge</b>, and you can pay 2 AP for one more; benched heroes can be charged too; up to 5; charge stays with the hero when switching. <b>Only 1 move per turn, and using it ends your turn</b>, so charge, boost, switch and use skills first, then attack. Strike and Thunderclap are <b>boosts</b>: this turn's move +20 (can crit) and +50 (cannot crit). Gear that says "Moves +X" adds to moves. Knocking out an enemy hero (including a benched one) <b>draws you 2</b>.
+  <h4>Core: charge and moves</h4>Damage mostly comes from each hero's own <b>moves</b> (2 per hero; hover to read them). A move needs enough <b>charge</b> on the hero. <b>Light moves</b> (the first one) keep the charge; <b>heavy moves</b> (the second one) spend what they need. Once per turn you can <b>discard a card to charge</b>, and you can pay 2 AP for one more; benched heroes can be charged too; up to 5; charge stays with the hero when switching. <b>Only 1 move per turn, and using it ends your turn</b>, so charge, boost, switch and use skills first, then attack. Strike and Thunderclap are <b>boosts</b>: this turn's move +20 (can crit) and +50 (cannot crit). Gear that says "Moves +X" adds to moves. Knocking out an enemy hero (including a benched one) <b>draws you 2</b>.
   <h4>Decks and setup</h4>Your hero is kept separate; the deck is the other 50 cards, which may include your hero's signature cards (up to 2 of each). <b>Action points (AP)</b>: +4 at the start of each turn, up to 6 stored; cards and active skills cost AP (the number on the card's corner); Resolve cards cost 0. Roll for first player; the first player cannot attack or play Resolve cards on turn 1. Start with 6 cards, draw 2 at the start of each of your turns. No hand limit. Drawing from an empty deck deals damage equal to your max HP (cannot be reduced).
   <h4>Turns</h4>1 round = each player takes one turn. Your turn: start (Poison ticks, passives) → draw → main phase (play cards while you have AP; 1 Resolve card per turn; skills per their limits) → end (your statuses lose 1 round).
   <h4>Three kinds of damage</h4><table><tr><th>Kind</th><th>Attack bonuses / reductions</th><th>General reduction (Circlet)</th></tr><tr><td>Attack</td><td>✓</td><td>✓</td></tr><tr><td>Damage</td><td>✗</td><td>✓</td></tr><tr><td>HP loss</td><td>✗</td><td>✗</td></tr></table>
