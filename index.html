@@ -267,6 +267,36 @@ table.sim th{background:var(--panel2)}
 .result .box{background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:24px 28px;text-align:center;max-width:92%}
 .result .box .t{font-size:28px;font-weight:900;color:var(--gold);margin-bottom:6px}
 .result .box .bs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+/* ---------- cover ---------- */
+#cover{position:fixed;inset:0;z-index:110;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,30px);padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:hidden;background:radial-gradient(circle at 50% 36%,#22345f,transparent 58%),#070a12;transition:opacity .35s}
+#cover.out{opacity:0;pointer-events:none}
+#cover .dial{flex:none;width:min(84vw,54vh);height:min(84vw,54vh);overflow:visible;margin-top:2vh}
+#cover .half{animation:slipL 1s .45s cubic-bezier(.2,.9,.25,1) both}#cover .half.r{animation-name:slipR}
+@keyframes slipL{from{transform:none}to{transform:translate(-9px,-15px)}}
+@keyframes slipR{from{transform:none}to{transform:translate(9px,15px)}}
+#cover .rift{animation:strike .7s .3s ease-out both}
+@keyframes strike{0%{opacity:0;clip-path:inset(0 0 100% 0)}35%{opacity:1;clip-path:inset(0)}50%{opacity:.35}65%,100%{opacity:1;clip-path:inset(0)}}
+#cover .ctext{position:relative;text-align:center;max-width:560px}
+#cover h1{margin:0;font-family:Palatino,"Palatino Linotype","Book Antiqua","Songti SC","Noto Serif CJK SC",serif;font-weight:700;font-size:clamp(34px,min(7.4vh,11.6vw),68px);line-height:1.08;color:#f6e7bd;text-wrap:balance}
+#cover h1 small{display:block;font-size:.4em;font-weight:600;color:#c3a660;margin-top:.35em}
+#cover p{margin:14px 0 22px;color:#b9c4d9;font-size:15px;line-height:1.55;text-wrap:balance}
+#cover .cb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#cover .cb button{font-size:16px;padding:12px 24px;font-weight:650}
+#cover .cb button:not(.primary){background:rgba(20,26,39,.75)}
+#coverLang{position:absolute;z-index:1;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));min-width:44px;font-weight:700}
+@media (max-height:480px) and (min-width:560px){#cover{flex-direction:row;gap:5vw}#cover .dial{width:min(76vh,42vw);height:min(76vh,42vw);margin:0}#cover h1{font-size:36px}#cover p{margin:8px 0 14px;font-size:14px}#cover .ctext{max-width:44vw}#cover .cb button{font-size:14.5px;padding:9px 16px}}
+@media (prefers-reduced-motion:reduce){#cover .half,#cover .rift{animation-duration:.01s;animation-delay:0s}}
+/* ---------- tutorial ---------- */
+#tut{position:fixed;inset:0;z-index:55;pointer-events:none}
+#tut .dim{position:fixed;background:rgba(4,6,11,.56);pointer-events:auto}
+#tut .ring{position:fixed;border:2px solid var(--gold);border-radius:12px;box-shadow:0 0 22px rgba(232,185,74,.5)}
+#tut .bub{position:fixed;pointer-events:auto;width:min(340px,calc(100vw - 20px));background:#1a2236;border:1px solid #b8923d;border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:1.55;box-shadow:0 14px 40px rgba(0,0,0,.65)}
+#tut .bub b{color:var(--gold)}
+#tut .bf{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
+#tut .bf .n{flex:1}#tut .bf .nx{color:#fff;font-size:14px;font-weight:650}#tut .bf .sk{background:none;border-color:transparent;color:var(--dim);padding:5px 8px}#tut .bf .sk:hover{color:var(--text)}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:13px 0;border-top:1px solid var(--line)}
+.setrow input{width:20px;height:20px;accent-color:var(--gold);flex:none}
+label.setrow{cursor:pointer}
 /* ---------- 矮屏 / 窄屏 / 手机 ---------- */
 @media (max-height:720px) and (min-width:761px){ .zone{padding:4px 10px} #mid{height:22px} .ccol,.lcol,.rcol{gap:5px} .ttl{display:none} .hero{padding:7px 9px} .mv{min-height:34px;padding:2px 10px} .piles .pile{height:54px;width:42px} #bar{height:38px} .cbtn{padding:3px 6px} #endBtn{padding:7px} }
 @media (max-width:1080px){
@@ -329,6 +359,7 @@ table.sim th{background:var(--panel2)}
     <label id="speedLab">Speed <select id="speedSel"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option><option value="99">Instant</option></select></label>
     <button id="rulesBtn">Rules</button>
     <button id="simBtn">Balance test</button>
+    <button id="setBtn">Settings</button>
     <button id="installBtn" class="hidden"></button>
     <button id="menuBtn" class="hidden">Hero select</button>
   </div>
@@ -1631,7 +1662,7 @@ function applyStatic(){
   $('#langBtn').title = tr('切换到英文','Switch to Chinese');
   $('#speedLab').firstChild.textContent = tr('速度 ','Speed ');
   const so=$('#speedSel').options; [tr('慢','Slow'),tr('正常','Normal'),tr('快','Fast'),tr('瞬间','Instant')].forEach((t,i)=>so[i].textContent=t);
-  $('#rulesBtn').textContent=tr('规则','Rules'); $('#simBtn').textContent=tr('平衡测试','Balance test'); $('#menuBtn').textContent=tr('返回选人','Hero select');
+  $('#rulesBtn').textContent=tr('规则','Rules'); $('#simBtn').textContent=tr('平衡测试','Balance test'); $('#setBtn').textContent=tr('设置','Settings'); $('#menuBtn').textContent=tr('返回选人','Hero select');
   $('#setupTitle').textContent=tr('选择模式和英雄','Choose mode and heroes');
   $('#setupSub').textContent=FMT==='3v3'?tr('3v3。每边 3 个英雄，共用一副 50 张的卡组。'+(TOUCH?'点英雄看完整效果。':'悬停英雄或卡牌可以看完整效果。'),'3v3. Each side has 3 heroes sharing one 50-card deck. '+(TOUCH?'Tap a hero to see its full text.':'Hover a hero or card to see its full text.')):tr('1v1。每个英雄有自己的 50 张卡组（英雄单独放）。'+(TOUCH?'点英雄看完整效果。':'悬停英雄或卡牌可以看完整效果。'),'1v1. Each hero has its own 50-card deck (the hero is kept separate). '+(TOUCH?'Tap a hero to see its full text.':'Hover a hero or card to see its full text.'));
   $('#fmtNote').textContent=FMT==='3v3'?tr('每边选 3 个不同的英雄，第 1 个先出战。血量 ×0.5 左右，卡组由三人的预设卡组合成。','Pick 3 different heroes per side; the first starts in play. About ×0.5 HP each; the deck is merged from the three preset decks.'):'';
@@ -1642,7 +1673,7 @@ function applyStatic(){
   $('#logHead').textContent=tr('战斗记录（伤害算式都在这里）','Battle log (full damage math)');
   $('#copyLog').textContent=tr('复制','Copy');
 }
-$('#langBtn').onclick=()=>{ LANG=EN()?'zh':'en'; saveLang(LANG); applyStatic(); renderSetup(); if(G) render(); };
+$('#langBtn').onclick=()=>{ LANG=EN()?'zh':'en'; saveLang(LANG); applyStatic(); renderSetup(); if(G) render(); if($('#cover')) showCover(true); };
 
 // ---------- cards & heroes ----------
 function cardKind(id){
@@ -1732,7 +1763,7 @@ $('#fmts').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; FMT=b
 $('#modes').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; MODE=b.dataset.m; document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b)); renderSetup(); };
 $('#speedSel').onchange=e=>{ SPEED=parseFloat(e.target.value); };
 $('#startBtn').onclick=()=>startGame();
-function backToMenu(){ netClose(); G=null; busy=false; pending=false; document.querySelectorAll('.overlay,.result').forEach(x=>x.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); $('#menuBtn').classList.add('hidden'); $('#logBtn').classList.add('hidden'); $('#side').classList.remove('open'); clearStage(); renderSetup(); }
+function backToMenu(){ if(TUT) endTutorial(); netClose(); G=null; busy=false; pending=false; document.querySelectorAll('.overlay,.result').forEach(x=>x.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); $('#menuBtn').classList.add('hidden'); $('#logBtn').classList.add('hidden'); $('#side').classList.remove('open'); clearStage(); renderSetup(); }
 $('#moreBtn').onclick=e=>{ e.stopPropagation(); $('#barMenu').classList.toggle('open'); };
 document.addEventListener('click',e=>{ if(!e.target.closest('label')) $('#barMenu').classList.remove('open'); });
 $('#logBtn').onclick=()=>{ $('#side').classList.toggle('open'); $('#log').scrollTop=$('#log').scrollHeight; }; $('#closeLog').onclick=()=>$('#side').classList.remove('open');
@@ -1881,6 +1912,7 @@ function render(){
   each('[data-charge]',el=>humanCharge(el.dataset.charge==='paid'));
   each('[data-pile]',el=>showPile(+el.dataset.pi, el.dataset.pile));
   each('[data-info]',el=>{ const [a,b]=el.dataset.info.split(':'); heroInfo(+a,+b); });
+  if(TUT) tutTick();
 }
 
 // ---------- fx ----------
@@ -2070,6 +2102,7 @@ async function autoEnd(){
   busy=true; endTurn(G); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; afterTurnChange(); return true;
 }
 async function humanMove(i){
+  if(!tutOK('move'+i)) return;
   if(busy||pending||!G) return; const p=G.p[G.cur]; if(p.ai||!moveCheck(G,p,i).ok) return;
   if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'move',i}}); return; }
   busy=true; useMove(G,p,i); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; await resolvePromotions(); render();
@@ -2077,10 +2110,11 @@ async function humanMove(i){
   await autoEnd();
 }
 async function humanCharge(paid){
+  if(!tutOK(paid?'paid':'free')) return;
   if(busy||pending||!G) return; const p=G.p[G.cur]; if(p.ai) return;
   const t=await pickOwnHero(p,tr(paid?`花 ${CHARGE_BUY} 点蓄力：给谁？`:'弃牌蓄力：给谁？',paid?`Paid charge (${CHARGE_BUY} AP): which hero?`:'Charge by discarding: which hero?'),t=>chargeCheck(G,p,t,paid).ok);
   if(t==null) return;
-  let card=null; if(!paid){ const d=await chooseCards({title:tr('弃哪张牌来蓄力？','Discard which card to charge?'),cards:p.hand,n:1}); if(!d) return; card=d[0]; }
+  let card=null; if(!paid){ const d=await chooseCards({title:tr('弃哪张牌来蓄力？','Discard which card to charge?'),cards:TUT?p.hand.filter(c=>TUT_SPARE.includes(c.id)):p.hand,n:1}); if(!d) return; card=d[0]; }
   if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'charge',t,paid,card}}); return; }
   busy=true; doCharge(G,p,t,paid,card); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; render();
 }
@@ -2108,7 +2142,7 @@ async function aiTurnAnimated(){
   const myG=G, p=G.p[G.cur]; let guard=0;
   await sleep(450);
   while(G===myG && !G.over && guard++<100){
-    const a=aiAct(G,p); if(!a) break;
+    const a=TUT?tutEnemy(p):aiAct(G,p); if(!a) break;
     if(!doAction(G,p,a)) break;
     await flush(); busy=false; await resolvePromotions(); busy=true; await sleep(380);
   }
@@ -2120,7 +2154,7 @@ async function aiTurnAnimated(){
   afterTurnChange();
 }
 async function humanPlay(uid){
-  if(busy||pending) return; const p=G.p[G.cur]; const c=p.hand.find(x=>x.uid===uid); if(!c||p.ai) return;
+  if(busy||pending) return; const p=G.p[G.cur]; const c=p.hand.find(x=>x.uid===uid); if(!c||p.ai||!tutOK(c.id)) return;
   let prm={};
   if(c.id==='recall'){
     const d=await chooseCards({title:tr('归位：选 2 张手牌弃掉','Recall: choose 2 cards to discard'),cards:p.hand.filter(x=>x.uid!==uid),n:2}); if(!d) return;
@@ -2141,6 +2175,7 @@ async function humanPlay(uid){
   if(G.over) showResult();
 }
 async function humanSkill(id){
+  if(TUT) return;
   if(busy||pending) return; const p=G.p[G.cur]; let prm={};
   if(id==='storm'){ const d=await chooseCards({title:tr(`雷暴之神：选 ${TW.stormCost} 张手牌放逐`,`God of Storms: choose ${TW.stormCost} card(s) to banish`),cards:p.hand,n:TW.stormCost}); if(!d) return; prm={cards:d}; }
   if(id==='curse'){ const d=await chooseCards({title:tr('毒咒交换：选 1 张非毒药手牌弃掉','Venom Exchange: choose 1 non-Poison card to discard'),cards:p.hand.filter(c=>c.id!=='poison'),n:1}); if(!d) return; prm={card:d[0]}; }
@@ -2159,11 +2194,13 @@ async function humanSkill(id){
   if(G.over) showResult();
 }
 $('#endBtn').onclick=async()=>{
+  if(TUT) return;
   if(busy||pending||!G) return; const p=G.p[G.cur]; if(!canEndTurn(G,p).ok) return;
   if(isGuest()){ pending=true; render(); netSend({t:'act',a:{k:'end'}}); return; }
   busy=true; endTurn(G); if(isHost()) pushState(G.events.slice()); await flush(); busy=false; afterTurnChange();
 };
 function showResult(){
+  if(TUT) return tutorialDone();
   const r=document.createElement('div'); r.className='result';
   const w=G.winner==null?tr('平局','Draw'):tr(`${dn(G.p[G.winner])} 获胜`,`${dn(G.p[G.winner])} wins`);
   r.innerHTML=`<div class="box"><div class="t">${esc(w)}</div><div style="color:var(--dim);margin-bottom:14px">${esc(nm(G.cause||'',LANG))} · ${tr(`第 ${G.round} 回合`,`round ${G.round}`)}</div><div class="bs"><button class="primary" id="againBtn">${tr('再来一局','Play again')}</button> <button id="backBtn">${tr('返回选人','Hero select')}</button> <button id="stayBtn">${tr('看棋盘','View board')}</button></div></div>`;
@@ -2282,6 +2319,107 @@ $('#simBtn').onclick=()=>{
   };
 };
 
+// ---------- 封面 / 新手教程 / 设置 ----------
+// rift-tut = 1：教程过了（或跳过了），以后直接进选人；rift-cover = 1：每次进入都显示封面
+const store=(k,v)=>{ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; };
+const INVITED=/[?&]room=[A-Za-z0-9]{4,6}/.test(location.search);
+function coverArt(){
+  const C={egypt:['#d3a333','#1c4a86'],meso:['#c07c30','#432b1a'],greek:['#6b9be8','#2b3f78'],norse:['#7488b0','#222c44'],china:['#df4a38','#5c1313']};
+  const at=k=>{ const a=k*Math.PI/6; return [300+232*Math.sin(a),300-232*Math.cos(a)]; };
+  const hero=k=>{ const h=HERO_KEYS[k-1], [x,y]=at(k); return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="41" fill="#0a0e18"/><circle r="36" fill="url(#cv-${HEROES[h].civ})" stroke="#e8b94a" stroke-width="2"/><svg x="-23" y="-23" width="46" height="46" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" color="#fff">${IC[h]}</svg></g>`; };
+  const half=(sw,ks,cls)=>`<g class="half ${cls}"><path d="M300 68A232 232 0 0 ${sw} 300 532" fill="none" stroke="#e8b94a" stroke-width="3"/><path d="M300 122A178 178 0 0 ${sw} 300 478" fill="none" stroke="#8d7440" stroke-width="12" stroke-dasharray="2 16.64" stroke-dashoffset="-8"/><path d="M300 132A168 168 0 0 ${sw} 300 468" fill="none" stroke="#8d7440" stroke-width="1.5"/>${ks.map(hero).join('')}</g>`;
+  return `<svg class="dial" viewBox="0 0 600 600" aria-hidden="true"><defs>${Object.entries(C).map(([k,[a,b]])=>`<linearGradient id="cv-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}<linearGradient id="cv-rift" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c9"/><stop offset=".55" stop-color="#ffc24d"/><stop offset="1" stop-color="#e07b2a"/></linearGradient><radialGradient id="cv-glow"><stop offset="0" stop-color="#ffc24d" stop-opacity=".42"/><stop offset="1" stop-color="#ffc24d" stop-opacity="0"/></radialGradient></defs>
+    ${half(0,[7,8,9,10,11],'')}${half(1,[1,2,3,4,5,6],'r')}
+    <g class="rift"><ellipse cx="300" cy="250" rx="150" ry="270" fill="url(#cv-glow)"/><path d="M326-460L292 40l22 22-40 176 48 42-34 176 82-204-50-38 34-150-24-22z" fill="url(#cv-rift)"/></g></svg>`;
+}
+function showCover(again){
+  const old=$('#cover'), done=store('rift-tut')==='1'; if(old) old.remove();
+  const o=document.createElement('div'); o.id='cover'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true');
+  const T=['tut',tr('开始新手教程','Start the tutorial')], S=['go',done?tr('开始','Play'):tr('跳过教程','Skip tutorial')], J=['join',tr('加入房间','Join the room')];
+  const bs=INVITED?(done?[J]:[J,['tut',tr('先玩新手教程','Tutorial first')]]):done?[S]:[T,S];
+  o.innerHTML=`<button id="coverLang" title="${tr('切换到英文','Switch to Chinese')}">${EN()?'EN':'中'}</button>${coverArt()}<div class="ctext"><h1>${tr('超时空对战<small>Rift of Ages</small>','Rift of Ages<small>超时空对战</small>')}</h1><p>${tr('回合制卡牌对战。11 位来自不同时代的神话英雄，在同一道裂隙里交手。','A turn-based card battler. Eleven mythic heroes from different ages meet in one rift.')}</p><div class="cb">${bs.map(([k,t],i)=>`<button data-c="${k}" class="${i?'':'primary'}">${t}</button>`).join('')}</div></div>`;
+  if(again) o.querySelectorAll('.half,.rift').forEach(x=>{ x.style.animationDuration='.01s'; x.style.animationDelay='0s'; });
+  document.body.appendChild(o); ['#bar','#setup'].forEach(q=>$(q).inert=true);
+  o.querySelector('#coverLang').onclick=()=>$('#langBtn').click();
+  o.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+    ['#bar','#setup'].forEach(q=>$(q).inert=false); o.classList.add('out'); o.removeAttribute('id'); o.style.cssText='position:fixed;inset:0;z-index:110;background:#070a12;opacity:0;pointer-events:none;transition:opacity .35s'; o.innerHTML=''; setTimeout(()=>o.remove(),400);
+    if(b.dataset.c==='tut') startTutorial(); else if(b.dataset.c==='go') store('rift-tut','1'); });
+  o.querySelector('.primary').focus({preventScroll:true});
+}
+// 教程是一局真的对局：手牌、敌人的动作和骰子固定，每一步只开放该按的东西
+let TUT=null;
+const TUT_SPARE=['herb','defend','wall','prepare','sustain'];
+const TUT_STEPS=[
+  {at:'#hero1',zh:'<b>目标</b>：把对面英雄的血量打到 0。',en:'<b>Your goal</b>: bring the enemy hero\'s HP to 0.'},
+  {at:'#hero0 .moves',zh:'伤害主要来自英雄自己的<b>招式</b>。左边的菱形是需要的<b>蓄力</b>，右边的数字是预计伤害。',en:'Damage mostly comes from your hero\'s own <b>moves</b>. The diamonds are the <b>charge</b> a move needs; the number is its estimated damage.'},
+  {at:'[data-charge="free"]',act:'free',ok:p=>p.charge>=1,zh:'先蓄力。<b>弃 1 张手牌，蓄力 +1</b>，每回合 1 次。（教程里只列出用不上的牌）',en:'Build charge first. <b>Discard a card for +1 charge</b>, once per turn. (The tutorial only lists cards you won\'t need.)'},
+  {at:'#zoneBot .ap',zh:'蓝点是<b>行动点</b>：每回合 +4，最多存 6。牌左上角的数字就是它要花的点数。',en:'Blue dots are <b>action points (AP)</b>: +4 each turn, up to 6 stored. The number on a card\'s corner is its AP cost.'},
+  {card:'attack',act:'attack',ok:p=>p.boost.add>=20,zh:'打出<b>攻击</b>。它本身不造成伤害，而是让本回合的招式 +20。',en:'Play <b>Strike</b>. It deals no damage by itself; it gives this turn\'s move +20.'},
+  {card:'counter',act:'counter',ok:p=>p.set.length>0,zh:'盖放<b>反击</b>。反应牌会在对手回合自动触发，触发时再花行动点，所以别把点数用光。',en:'Set <b>Counterattack</b>. Reaction cards trigger by themselves on the enemy\'s turn and cost AP then, so keep some.'},
+  {at:'[data-move="0"]',act:'move0',ok:()=>G.turnNo>1,zh:'出招！第 1 招是<b>轻招</b>，用完不扣蓄力。<b>出招后回合直接结束</b>，所以永远放在最后。',en:'Attack! The first move is a <b>light move</b>: it keeps your charge. <b>Using a move ends your turn</b>, so always do it last.'},
+  {at:'#hero1',zh:'对手打了你 30，你盖的<b>反击</b>自动触发，还了 15。轮到你了，这回合打倒他。',en:'The enemy hit you for 30, and your <b>Counterattack</b> hit back for 15. Your turn again. Finish it.'},
+  {at:'[data-charge="free"]',act:'free',ok:p=>p.charge>=2,zh:'第 2 招是<b>重招</b>，要 3 蓄力。你已经有 1，先弃牌蓄到 2。',en:'The second move is a <b>heavy move</b> and needs 3 charge. You have 1; discard to reach 2.'},
+  {at:'[data-charge="paid"]',act:'paid',ok:p=>p.charge>=3,zh:'每回合还能再花 <b>2 行动点</b>蓄 1 次。',en:'Once per turn you can also pay <b>2 AP</b> for one more charge.'},
+  {card:'thunder',act:'thunder',ok:p=>p.boost.add>=50,zh:'打出刚抽到的<b>雷霆一击</b>：本回合招式 +50。',en:'Play the <b>Thunderclap</b> you just drew: this turn\'s move +50.'},
+  {at:'[data-move="1"]',act:'move1',ok:()=>G.over,zh:'够打倒他了。用<b>重招</b>：伤害高，但用完会扣掉这 3 点蓄力。',en:'That is enough for a knockout. Use the <b>heavy move</b>: big damage, but it spends the 3 charge.'},
+];
+const tutOK=k=>!TUT||(TUT_STEPS[TUT.k]||{}).act===k;
+function startTutorial(){
+  if(G) backToMenu();
+  const back={MODE,FMT}; MODE='ai'; FMT='1v1'; viewer=0; busy=false; pending=false;
+  G=newGame('anubis','osiris',false,true);
+  RAND=()=>0.3;   // 骰子固定掷出 2：不暴击
+  const mk=ids=>ids.map(id=>({uid:UID++,id})), [me,foe]=G.p;
+  Object.assign(G,{first:0,cur:0,round:1,turnNo:1,logs:[],events:[{t:'turn',pi:0}]});
+  Object.assign(me,{hand:mk(['attack','counter','herb','defend','wall','herb']),ap:AP_REC,noAttack:false,noDecision:false}); me.deck.unshift(...mk(['thunder','prepare']));
+  Object.assign(foe,{hand:mk(['herb','defend']),ap:0,hp:190,maxHp:190,noAttack:false,noDecision:false});
+  TUT={k:0,G,back,foe:[{k:'charge',t:-1},{k:'move',i:0}],timer:setInterval(tutTick,120)};
+  shownHp=G.p.map(p=>p.hp); showGameScreen();
+  (async()=>{ busy=true; await flush(); busy=false; afterTurnChange(true); })();
+}
+function tutEnemy(p){ const a=TUT.foe.shift(); if(a&&a.k==='charge') a.card=p.hand[0].uid; return a||null; }
+function endTutorial(){ clearInterval(TUT.timer); RAND=Math.random; MODE=TUT.back.MODE; FMT=TUT.back.FMT; TUT=null; const l=$('#tut'); if(l) l.remove(); store('rift-tut','1'); }
+function tutTick(){
+  if(!TUT) return;
+  let L=$('#tut'); const p=G.p[0];
+  if(G.over||busy||G.cur!==0||p.moved||document.querySelector('.overlay')){ if(L) L.classList.add('hidden'); return; }
+  while(TUT_STEPS[TUT.k]&&TUT_STEPS[TUT.k].ok&&TUT_STEPS[TUT.k].ok(p)) TUT.k++;
+  const S=TUT_STEPS[TUT.k]; if(!S) return;
+  const card=S.card&&p.hand.find(c=>c.id===S.card), el=S.card?(card&&$(`#hand [data-uid="${card.uid}"]`)):$('#board '+S.at); if(!el) return;
+  if(!L){ L=document.createElement('div'); L.id='tut'; L.innerHTML='<div class="dim"></div><div class="dim"></div><div class="dim"></div><div class="dim"></div><div class="ring"></div><div class="bub" role="status"></div>'; document.body.appendChild(L); }
+  L.classList.remove('hidden');
+  const B=L.querySelector('.bub'), key=TUT.k+LANG;
+  if(B.dataset.key!==key){ B.dataset.key=key;
+    B.innerHTML=`<div>${S[LANG]}</div><div class="bf"><span class="n">${TUT.k+1} / ${TUT_STEPS.length}</span><button class="sk">${tr('跳过教程','Skip tutorial')}</button>${S.act?'':`<button class="primary nx">${tr('下一步','Next')}</button>`}</div>`;
+    B.querySelector('.sk').onclick=()=>backToMenu(); const n=B.querySelector('.nx'); if(n) n.onclick=()=>{ TUT.k++; tutTick(); };
+    el.scrollIntoView({block:'nearest',inline:'center'}); }
+  const r=el.getBoundingClientRect(), m=5, W=innerWidth, H=innerHeight, x0=Math.max(0,r.left-m), y0=Math.max(0,r.top-m), x1=Math.min(W,r.right+m), y1=Math.min(H,r.bottom+m);
+  const put=(e,l,t,w,h)=>{ e.style.left=l+'px'; e.style.top=t+'px'; e.style.width=Math.max(0,w)+'px'; e.style.height=Math.max(0,h)+'px'; };
+  const D=L.querySelectorAll('.dim'); put(D[0],0,0,W,y0); put(D[1],0,y1,W,H-y1); put(D[2],0,y0,x0,y1-y0); put(D[3],x1,y0,W-x1,y1-y0); put(L.querySelector('.ring'),x0,y0,x1-x0,y1-y0);
+  const bw=B.offsetWidth, bh=B.offsetHeight, below=H-y1>=bh+16, above=y0-46>=bh+12;
+  let bx=(x0+x1)/2-bw/2, by=below?y1+10:above?y0-bh-10:Math.max(46,H-bh-8);
+  if(S.card&&!TOUCH) bx=Math.max(190,(x0+x1)/2+100);   // 给悬停的大卡让位置
+  if(!below&&!above) bx=x0>=bw+16?x0-bw-10:x1+10;
+  B.style.left=Math.max(10,Math.min(W-bw-10,bx))+'px'; B.style.top=by+'px';
+}
+function tutorialDone(){
+  store('rift-tut','1'); if($('#tut')) $('#tut').classList.add('hidden');
+  const li=(a,b)=>`<div class="ln"><b>${a}</b> ${b}</div>`;
+  const o=modal(`<div class="info"><h3>${tr('打赢了！正式对局里还有这些','You won! A few more things in real games')}</h3>${
+    li(tr('先手','Going first'),tr('掷骰决定先手。先手的第一回合不能出招，也不能用决意牌。','Decided by dice. The first player cannot use a move or play Resolve cards on turn 1.'))}${
+    li(tr('决意牌','Resolve cards'),tr('不花行动点，每回合只能用 1 张。','Cost no AP, but only 1 per turn.'))}${
+    li(tr('元素','Elements'),tr('火、水、冰、雷可以连携，例如先用水打湿，再用雷让对方麻痹。','Fire, Water, Ice and Thunder combine: for example, make the enemy Wet, then hit with Thunder to paralyze.'))}${
+    li('3v3',tr('1 个英雄出战，2 个后备。每回合可以花行动点换人 1 次，三个全倒才算输。','1 hero in play, 2 on the bench. Once per turn, pay AP to swap. You lose when all 3 are down.'))}
+    <div class="ln" style="color:var(--dim)">${tr('完整规则在“规则”里，教程可以在“设置”里重玩。','Full rules are under Rules; replay this tutorial from Settings.')}</div></div><div class="acts"><button class="primary" id="tdone">${tr('去选英雄','Choose heroes')}</button></div>`);
+  o.querySelector('#tdone').onclick=()=>backToMenu(); o.querySelector('#tdone').focus();
+}
+$('#setBtn').onclick=()=>{
+  const o=modal(`<div style="width:min(420px,82vw)"><h3>${tr('设置','Settings')}</h3><label class="setrow"><span>${tr('每次进入都显示封面','Show the cover every time')}</span><input type="checkbox" id="setCover" ${store('rift-cover')==='1'?'checked':''}></label><div class="setrow"><span>${tr('新手教程','Tutorial')}</span><button id="setTut">${tr('重新玩一遍','Play again')}</button></div></div><div class="acts"><button id="cl">${tr('关闭','Close')}</button></div>`);
+  o.querySelector('#setCover').onchange=e=>store('rift-cover',e.target.checked?'1':'0');
+  o.querySelector('#setTut').onclick=()=>{ if(G&&!G.over&&!TUT&&!confirm(tr('对局还没结束，确定离开？','The game is not over. Leave anyway?'))) return; o.remove(); startTutorial(); };
+  o.querySelector('#cl').onclick=()=>o.remove(); o.onclick=e=>{ if(e.target===o) o.remove(); };
+};
+
 // ---------- 邀请链接 ?room=XXXXXX ----------
 { const m=/[?&]room=([A-Za-z0-9]{4,6})/.exec(location.search); if(m){ MODE='online'; document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x.dataset.m==='online')); $('#joinCode').value=m[1].toUpperCase();
     setTimeout(()=>netStatus(tr('收到邀请：选好英雄（和房主选同样的 1v1 / 3v3），再点“加入”。','You were invited: pick your hero(es) in the same format as the host (1v1 / 3v3), then press Join.')),0); } }
@@ -2293,6 +2431,7 @@ if('serviceWorker' in navigator && location.protocol!=='file:') navigator.servic
 
 applyStatic();
 renderSetup();
+if(store('rift-tut')!=='1'||store('rift-cover')==='1') showCover();
 
 </script>
 </body>
