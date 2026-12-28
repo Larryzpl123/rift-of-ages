@@ -283,6 +283,7 @@ table.sim th{background:var(--panel2)}
 #cover .cb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #cover .cb button{font-size:16px;padding:12px 24px;font-weight:650}
 #cover .cb button:not(.primary){background:rgba(20,26,39,.75)}
+#cover .cb .quiet{background:none!important;border-color:transparent;color:var(--dim);font-size:14px!important;font-weight:500!important;width:auto;flex:0 1 auto;margin-top:6px}#cover .cb .br{flex-basis:100%;height:0}
 #coverLang{position:absolute;z-index:1;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));min-width:44px;font-weight:700}
 @media (max-height:480px) and (min-width:560px){#cover{flex-direction:row;gap:5vw}#cover .dial{width:min(76vh,42vw);height:min(76vh,42vw);margin:0}#cover h1{font-size:36px}#cover p{margin:8px 0 14px;font-size:14px}#cover .ctext{max-width:44vw}#cover .cb button{font-size:14.5px;padding:9px 16px}}
 @media (prefers-reduced-motion:reduce){#cover .half,#cover .rift{animation-duration:.01s;animation-delay:0s}}
@@ -293,7 +294,8 @@ table.sim th{background:var(--panel2)}
 #tut .bub{position:fixed;pointer-events:auto;width:min(340px,calc(100vw - 20px));background:#1a2236;border:1px solid #b8923d;border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:1.55;box-shadow:0 14px 40px rgba(0,0,0,.65)}
 #tut .bub b{color:var(--gold)}
 #tut .bf{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
-#tut .bf .n{flex:1}#tut .bf .nx{color:#fff;font-size:14px;font-weight:650}#tut .bf .sk{background:none;border-color:transparent;color:var(--dim);padding:5px 8px}#tut .bf .sk:hover{color:var(--text)}
+#tut .bf .n{flex:1}#tut .bf .nx{color:#fff;font-size:14px;font-weight:650}#tut .bf{min-height:32px}
+#tut .sk{position:fixed;pointer-events:auto;top:calc(50px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));background:rgba(20,26,39,.92);color:var(--dim);font-size:12.5px;padding:5px 11px}#tut .sk:hover{color:var(--text)}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:13px 0;border-top:1px solid var(--line)}
 .setrow input{width:20px;height:20px;accent-color:var(--gold);flex:none}
 label.setrow{cursor:pointer}
@@ -2337,7 +2339,7 @@ function showCover(again){
   const o=document.createElement('div'); o.id='cover'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true');
   const T=['tut',tr('开始新手教程','Start the tutorial')], S=['go',done?tr('开始','Play'):tr('跳过教程','Skip tutorial')], J=['join',tr('加入房间','Join the room')];
   const bs=INVITED?(done?[J]:[J,['tut',tr('先玩新手教程','Tutorial first')]]):done?[S]:[T,S];
-  o.innerHTML=`<button id="coverLang" title="${tr('切换到英文','Switch to Chinese')}">${EN()?'EN':'中'}</button>${coverArt()}<div class="ctext"><h1>${tr('超时空对战<small>Rift of Ages</small>','Rift of Ages<small>超时空对战</small>')}</h1><p>${tr('回合制卡牌对战。11 位来自不同时代的神话英雄，在同一道裂隙里交手。','A turn-based card battler. Eleven mythic heroes from different ages meet in one rift.')}</p><div class="cb">${bs.map(([k,t],i)=>`<button data-c="${k}" class="${i?'':'primary'}">${t}</button>`).join('')}</div></div>`;
+  o.innerHTML=`<button id="coverLang" title="${tr('切换到英文','Switch to Chinese')}">${EN()?'EN':'中'}</button>${coverArt()}<div class="ctext"><h1>${tr('超时空对战<small>Rift of Ages</small>','Rift of Ages<small>超时空对战</small>')}</h1><p>${tr('回合制卡牌对战。11 位来自不同时代的神话英雄，在同一道裂隙里交手。','A turn-based card battler. Eleven mythic heroes from different ages meet in one rift.')}</p><div class="cb">${bs.map(([k,t],i)=>`${i&&k==='go'?'<span class="br"></span>':''}<button data-c="${k}" class="${i?(k==='go'?'quiet':''):'primary'}">${t}</button>`).join('')}</div></div>`;
   if(again) o.querySelectorAll('.half,.rift').forEach(x=>{ x.style.animationDuration='.01s'; x.style.animationDelay='0s'; });
   document.body.appendChild(o); ['#bar','#setup'].forEach(q=>$(q).inert=true);
   o.querySelector('#coverLang').onclick=()=>$('#langBtn').click();
@@ -2386,12 +2388,12 @@ function tutTick(){
   while(TUT_STEPS[TUT.k]&&TUT_STEPS[TUT.k].ok&&TUT_STEPS[TUT.k].ok(p)) TUT.k++;
   const S=TUT_STEPS[TUT.k]; if(!S) return;
   const card=S.card&&p.hand.find(c=>c.id===S.card), el=S.card?(card&&$(`#hand [data-uid="${card.uid}"]`)):$('#board '+S.at); if(!el) return;
-  if(!L){ L=document.createElement('div'); L.id='tut'; L.innerHTML='<div class="dim"></div><div class="dim"></div><div class="dim"></div><div class="dim"></div><div class="ring"></div><div class="bub" role="status"></div>'; document.body.appendChild(L); }
+  if(!L){ L=document.createElement('div'); L.id='tut'; L.innerHTML='<div class="dim"></div><div class="dim"></div><div class="dim"></div><div class="dim"></div><div class="ring"></div><button class="sk"></button><div class="bub" role="status"></div>'; document.body.appendChild(L); }
   L.classList.remove('hidden');
   const B=L.querySelector('.bub'), key=TUT.k+LANG;
   if(B.dataset.key!==key){ B.dataset.key=key;
-    B.innerHTML=`<div>${S[LANG]}</div><div class="bf"><span class="n">${TUT.k+1} / ${TUT_STEPS.length}</span><button class="sk">${tr('跳过教程','Skip tutorial')}</button>${S.act?'':`<button class="primary nx">${tr('下一步','Next')}</button>`}</div>`;
-    B.querySelector('.sk').onclick=()=>backToMenu(); const n=B.querySelector('.nx'); if(n) n.onclick=()=>{ TUT.k++; tutTick(); };
+    B.innerHTML=`<div>${S[LANG]}</div><div class="bf"><span class="n">${TUT.k+1} / ${TUT_STEPS.length}</span>${S.act?'':`<button class="primary nx">${tr('下一步','Next')}</button>`}</div>`;
+    const sk=L.querySelector('.sk'); sk.textContent=tr('跳过教程','Skip tutorial'); sk.onclick=askSkip; const n=B.querySelector('.nx'); if(n) n.onclick=()=>{ TUT.k++; tutTick(); };
     el.scrollIntoView({block:'nearest',inline:'center'}); }
   const r=el.getBoundingClientRect(), m=5, W=innerWidth, H=innerHeight, x0=Math.max(0,r.left-m), y0=Math.max(0,r.top-m), x1=Math.min(W,r.right+m), y1=Math.min(H,r.bottom+m);
   const put=(e,l,t,w,h)=>{ e.style.left=l+'px'; e.style.top=t+'px'; e.style.width=Math.max(0,w)+'px'; e.style.height=Math.max(0,h)+'px'; };
@@ -2401,6 +2403,10 @@ function tutTick(){
   if(S.card&&!TOUCH) bx=Math.max(190,(x0+x1)/2+100);   // 给悬停的大卡让位置
   if(!below&&!above) bx=x0>=bw+16?x0-bw-10:x1+10;
   B.style.left=Math.max(10,Math.min(W-bw-10,bx))+'px'; B.style.top=by+'px';
+}
+function askSkip(){
+  const o=modal(`<h3>${tr('跳过教程？','Skip the tutorial?')}</h3><div style="color:var(--dim)">${tr('以后可以在“设置”里重玩。','You can replay it from Settings.')}</div><div class="acts"><button id="skYes">${tr('跳过','Skip')}</button><button class="primary" id="skNo">${tr('继续教程','Keep going')}</button></div>`);
+  o.querySelector('#skYes').onclick=()=>backToMenu(); o.querySelector('#skNo').onclick=()=>{ o.remove(); tutTick(); };
 }
 function tutorialDone(){
   store('rift-tut','1'); if($('#tut')) $('#tut').classList.add('hidden');
